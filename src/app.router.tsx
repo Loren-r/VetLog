@@ -13,14 +13,13 @@ import { Insumos } from "./veterinario/pages/Insumos";
 import { GestionPacientes } from "./recepcionista/pages/GestionPacientes";
 import { InicioRecepcionista } from "./recepcionista/pages/InicioRecepcionista";
 import { RegistroCobros } from "./recepcionista/pages/RegistroCobros";
+import { ProtectedRoute } from "./auth/components/ProtectedRoute";
 
 const AuthLayout = lazy(() => import("./auth/layouts/AuthLayout"));
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const ClientLayout = lazy(() => import("./client/layouts/ClientLayout"));
 const VetLayout = lazy(() => import("./veterinario/layouts/VetLayout"));
-const RecepcLayout = lazy(
-  () => import("./recepcionista/layouts/RecepcLayout"),
-);
+const RecepcLayout = lazy(() => import("./recepcionista/layouts/RecepcLayout"));
 
 export const appRouter = createBrowserRouter([
   {
@@ -52,7 +51,11 @@ export const appRouter = createBrowserRouter([
   {
     //admin routes
     path: "/admin",
-    element: <AdminLayout />,
+    element: (
+      <ProtectedRoute allowedRole={4}>
+        <AdminLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
@@ -72,7 +75,11 @@ export const appRouter = createBrowserRouter([
   {
     //client routes
     path: "/client",
-    element: <ClientLayout />,
+    element: (
+      <ProtectedRoute allowedRole={1}>
+        <ClientLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
@@ -96,7 +103,11 @@ export const appRouter = createBrowserRouter([
   {
     //veterinary routes
     path: "/veterinario",
-    element: <VetLayout />,
+    element: (
+      <ProtectedRoute allowedRole={3}>
+        <VetLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
@@ -119,7 +130,11 @@ export const appRouter = createBrowserRouter([
   {
     //recepcionist routes
     path: "/recepcionista",
-    element: <RecepcLayout />,
+    element: (
+      <ProtectedRoute allowedRole={2}>
+        <RecepcLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,

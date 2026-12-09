@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,85 +17,98 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-//import { Lock } from "lucide-react";
+import { UserSelector } from "./typeSelector";
+import { useLogin } from "../hooks/useLogin";
+
 export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const { user, setUser, email, setEmail, error, handleSubmit } = useLogin();
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card className="rounded-3xl border-[#EAE3D9] bg-white p-8 shadow-sm sm:p-10">
         <CardHeader>
-          <CardTitle id="login-title">¡Que bueno Verte!</CardTitle>
+          <CardTitle id="login-title">¡Qué bueno verte!</CardTitle>
           <CardDescription id="login-description">
-            Ingresa y sigue cuidando de quienes mas quieres
+            Ingresa y sigue cuidando de quienes más quieres
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form>
+          <form onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
-                <div className="flex gap-2">
-                  <Button
-                    className="bg-orange-800 text-primary-foreground hover:bg-orange-600"
-                    id="client-btn"
-                    variant="outline"
-                    type="button" 
-                  >
-                    Soy Cliente
-                  </Button>
+                <UserSelector user={user} setUser={setUser} />
 
-                  <Button
-                    id="medical-btn"
-                    variant="secondary"
-                    type="button"
-                    className="bg-white text-primary border-black-200 hover:bg-gray-200"
-                  >
-                    Soy Equipo Medico
-                  </Button>
-                </div>
                 <FieldLabel htmlFor="email">Correo Electrónico</FieldLabel>
                 <Input
                   id="email"
                   type="email"
+                  onChange={(e) => setEmail(e.target.value)}
                   placeholder="nombre@correo.com"
                   className="h-12 rounded-xl border-[#E2DBD0] px-4"
                   required
                 />
               </Field>
+
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Contraseña</FieldLabel>
                 </div>
-                <Input id="password" type="password" className="h-12 rounded-xl border-[#E2DBD0] px-4" required />
+                <Input
+                  id="password"
+                  type="password"
+                  className="h-12 rounded-xl border-[#E2DBD0] px-4"
+                  required
+                />
                 <a
                   href="#"
                   className="ml-auto text-sm underline-offset-4 hover:underline"
                 >
-                  Olvidaste tu contraseña?
+                  ¿Olvidaste tu contraseña?
                 </a>
               </Field>
+              {error && (
+                <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-center text-xs font-medium text-red-600">
+                  {error}
+                </p>
+              )}
+
               <Field>
                 <Button
                   id="login-btn"
-                  className="bg-orange-800 text-primary-foreground hover:bg-orange-600"
+                  className="h-12 w-full cursor-pointer bg-orange-800 text-primary-foreground hover:bg-orange-600"
                   type="submit"
                 >
                   Iniciar Sesión {"->"}
                 </Button>
 
-                <FieldSeparator />
-                <FieldDescription className="text-center">
-                  ¿Es tu primera vez en VETLOG?
-                </FieldDescription>
-                <Button
-                  variant="secondary"
-                  type="submit"
-                  size="default"
-                  className="mt-3 bg-white text-primary border-black hover:bg-gray-200"
-                >
-                  Crear Cuenta Nueva
-                </Button>
+                {user === 1 && (
+                  <div
+                    className={`grid transition-all duration-500 ease-in-out ${
+                      user === 1
+                        ? "mt-2 grid-rows-[1fr] opacity-100"
+                        : "pointer-events-none grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <FieldSeparator />
+                      <FieldDescription className="mt-4 text-center">
+                        ¿Es tu primera vez en VETLOG?
+                      </FieldDescription>
+                      <Button
+                        variant="secondary"
+                        type="button"
+                        size="default"
+                        className="mt-3 h-12 w-full border border-black bg-white text-primary hover:bg-gray-200"
+                        render={<Link to="/auth/Registrarse" />}
+                      >
+                        Crear Cuenta Nueva
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </Field>
             </FieldGroup>
           </form>

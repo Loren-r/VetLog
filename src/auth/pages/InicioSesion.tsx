@@ -5,7 +5,7 @@ export const InicioSesion = () => {
   return (
     <main className="min-h-svh w-full bg-[#F5EFE6] px-8 py-8 lg:px-20">
       <div className="mx-auto grid min-h-[calc(100svh-4rem)] w-full max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-2">
-        {/* Mitad Izquierda: Presentación */}
+        {/* Mitad Izquierda*/}
         <section className="hidden h-full flex-col justify-between py-6 lg:flex">
           <p className="text-xs font-medium tracking-[0.2em] text-[#65726A] uppercase">
             Gestión veterinaria, más humana.
@@ -42,7 +42,7 @@ export const InicioSesion = () => {
           </p>
         </section>
 
-        {/* Mitad Derecha: Logo + Formulario */}
+        {/* Mitad Derecha*/}
         <section className="flex w-full flex-col items-center justify-center">
           <div className="flex w-full max-w-lg flex-col items-center gap-6">
             <img

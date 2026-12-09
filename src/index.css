@@ -49,38 +49,52 @@
 }
 
 :root {
-  --background: #faf6f2;
-  --foreground: #2e4139;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: #2e4139;
-  --primary-foreground: #faf6f2;
-  --secondary: #e6a48a;
-  --secondary-foreground: #2e4139;
-  --muted: #f2ece4;
+  --background: #f2ece9;
+  --foreground: #4e5f59;
+
+  --card: #ffffff;
+  --card-foreground: #4e5f59;
+
+  --popover: #ffffff;
+  --popover-foreground: #4e5f59;
+
+  --primary: #4e5f59;
+  --primary-foreground: #f2ece7;
+
+  --secondary: #6f8077;
+  --secondary-foreground: #ffffff;
+
+  --muted: #e7dfd6;
   --muted-foreground: #65726a;
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+
+  --accent: #e1a78c;
+  --accent-foreground: #ffffff;
+
+  --destructive: #dc2626;
+
+  --border: #d8cec5;
+  --input: #d8cec5;
+  --ring: #6f8077;
+
+  --chart-1: #4e5f59;
+  --chart-2: #6f8077;
+  --chart-3: #e1a78c;
+  --chart-4: #c5896d;
+  --chart-5: #e7dfd6;
+
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  --sidebar: #f8f5f2;
+  --sidebar-foreground: #4e5f59;
+
+  --sidebar-primary: #4e5f59;
+  --sidebar-primary-foreground: #f2ece7;
+
+  --sidebar-accent: #e1a78c;
+  --sidebar-accent-foreground: #ffffff;
+
+  --sidebar-border: #d8cec5;
+  --sidebar-ring: #6f8077;
 }
 
 #client-btn {
@@ -106,37 +120,51 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #1f2624;
+  --foreground: #e7dfd6;
+
+  --card: #293230;
+  --card-foreground: #e7dfd6;
+
+  --popover: #293230;
+  --popover-foreground: #e7dfd6;
+
+  --primary: #8fa39a;
+  --primary-foreground: #1f2624;
+
+  --secondary: #6f8077;
+  --secondary-foreground: #f8f5f2;
+
+  --accent: #e1a78c;
+  --accent-foreground: #1f2624;
+
+  --muted: #343d3b;
+  --muted-foreground: #b8aea6;
+
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  --border: #404b48;
+  --input: #404b48;
+  --ring: #8fa39a;
+
+  --chart-1: #8fa39a;
+  --chart-2: #6f8077;
+  --chart-3: #e1a78c;
+  --chart-4: #c5896d;
+  --chart-5: #aab7b1;
+
+  --sidebar: #1b211f;
+  --sidebar-foreground: #e7dfd6;
+
+  --sidebar-primary: #8fa39a;
+  --sidebar-primary-foreground: #1b211f;
+
+  --sidebar-accent: #343d3b;
+  --sidebar-accent-foreground: #e7dfd6;
+
+  --sidebar-border: #404b48;
+  --sidebar-ring: #8fa39a;
 }
 
 @layer base {
