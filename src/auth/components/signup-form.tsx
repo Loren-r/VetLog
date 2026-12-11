@@ -20,9 +20,9 @@ export function SignupForm({ className = "" }: { className?: string }) {
 
   return (
     <Card
-      className={`rounded-3xl border-[#EAE3D9] bg-white p-8 shadow-sm sm:p-10 ${className}`}
+      className={`rounded-3xl border-[#EAE3D9] bg-white p-8 shadow-sm sm:p-10   ${className}`}
     >
-      <CardContent className="space-y-6 p-0">
+      <CardContent className="space-y-6 p-0 ">
         
         <SignupStepper currentStep={step} />
 

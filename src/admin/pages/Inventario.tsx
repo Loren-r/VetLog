@@ -1,7 +1,5 @@
-import React from 'react'
+import React from "react";
 
-export const Inventario = () => {
-  return (
-    <div>Inventario</div>
-  )
+export default function Inventario() {
+  return <div>Inventario</div>;
 }

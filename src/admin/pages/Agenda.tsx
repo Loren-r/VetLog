@@ -1,5 +1,5 @@
 import React from "react";
 
-export const Agenda = () => {
+export default function Agenda () {
   return <div>Agenda</div>;
 };

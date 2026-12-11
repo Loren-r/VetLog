@@ -1,5 +1,5 @@
 import React from "react";
 
-export const Atencion = () => {
+export default function Atencion() {
   return <div>Atencion</div>;
-};
+}

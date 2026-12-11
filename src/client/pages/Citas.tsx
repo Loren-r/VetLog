@@ -1,7 +1,5 @@
-import React from 'react'
+import React from "react";
 
-export const Citas = () => {
-  return (
-    <div>Citas</div>
-  )
+export default function Citas() {
+  return <div>Citas</div>;
 }

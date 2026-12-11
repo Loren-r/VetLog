@@ -8,13 +8,16 @@ interface StepPetFormProps {
   data: SignupData;
   errors: SignupErrors;
   maxDate: string;
-  onChange: <K extends keyof SignupData>(field: K, value: SignupData[K]) => void;
+  onChange: <K extends keyof SignupData>(
+    field: K,
+    value: SignupData[K],
+  ) => void;
   onNext: () => void;
   onBack: () => void;
 }
 
 const SELECT_CLASSES =
-  "h-12 w-full rounded-xl border border-[#E2DBD0] bg-transparent px-4 text-sm text-[#25372E] outline-none transition-colors focus:border-[#A84B21] focus:ring-2 focus:ring-[#A84B21]/20";
+  "h-12 w-full rounded-xl border border-[#E2DBD0] bg-transparent px-4 text-sm text-[#25372E] outline-none transition-colors focus:border-[#A84B21] focus:ring-2 focus:ring-[#A84B21]/20" ;
 
 export function StepPetForm({
   data,
@@ -27,13 +30,15 @@ export function StepPetForm({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-2xl font-bold text-[#25372E]">Cuéntanos de tu mascota</h2>
+        <h2 className="text-2xl font-bold text-[#25372E]">
+          Cuéntanos de tu mascota
+        </h2>
         <p className="text-sm text-[#65726A]">
           Podrás agregar más mascotas luego desde tu perfil.
         </p>
       </div>
 
-      <div className="space-y-">
+      <div className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="petName">Nombre de la mascota</Label>
           <Input
@@ -42,7 +47,9 @@ export function StepPetForm({
             value={data.petName}
             onChange={(e) => onChange("petName", e.target.value)}
             className={`h-12 rounded-xl px-4 ${
-              errors.petName ? "border-red-500 focus-visible:ring-red-500" : "border-[#E2DBD0]"
+              errors.petName
+                ? "border-red-500 focus-visible:ring-red-500"
+                : "border-[#E2DBD0]"
             }`}
           />
           {errors.petName && (
@@ -81,7 +88,9 @@ export function StepPetForm({
               }`}
             />
             {errors.petBirth && (
-              <p className="text-xs font-medium text-red-600">{errors.petBirth}</p>
+              <p className="text-xs font-medium text-red-600">
+                {errors.petBirth}
+              </p>
             )}
           </div>
         </div>
@@ -93,7 +102,10 @@ export function StepPetForm({
               id="petSpecies"
               value={data.petSpecies}
               onChange={(e) =>
-                onChange("petSpecies", e.target.value as SignupData["petSpecies"])
+                onChange(
+                  "petSpecies",
+                  e.target.value as SignupData["petSpecies"],
+                )
               }
               className={SELECT_CLASSES}
             >

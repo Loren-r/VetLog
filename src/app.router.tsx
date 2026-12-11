@@ -1,25 +1,35 @@
 import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
-import { InicioSesion } from "./auth/pages/InicioSesion";
-import { Registrarse } from "./auth/pages/Registrarse";
-import { Mascotas } from "./client/pages/Mascotas";
-import { Citas } from "./client/pages/Citas";
-import { ReservarHora } from "./client/pages/ReservarHora";
-import { Agenda } from "./admin/pages/Agenda";
-import { Inventario } from "./admin/pages/Inventario";
-import { Atencion } from "./veterinario/pages/Atencion";
-import { MiAgenda } from "./veterinario/pages/MiAgenda";
-import { Insumos } from "./veterinario/pages/Insumos";
-import { GestionPacientes } from "./recepcionista/pages/GestionPacientes";
-import { InicioRecepcionista } from "./recepcionista/pages/InicioRecepcionista";
-import { RegistroCobros } from "./recepcionista/pages/RegistroCobros";
 import { ProtectedRoute } from "./auth/components/ProtectedRoute";
 
-const AuthLayout = lazy(() => import("./auth/layouts/AuthLayout"));
+import { InicioSesion } from "./auth/pages/InicioSesion";
+import { Registrarse } from "./auth/pages/Registrarse";
+import { AuthLayout } from "./auth/layouts/AuthLayout";
+//layouts
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const ClientLayout = lazy(() => import("./client/layouts/ClientLayout"));
 const VetLayout = lazy(() => import("./veterinario/layouts/VetLayout"));
 const RecepcLayout = lazy(() => import("./recepcionista/layouts/RecepcLayout"));
+//Pages
+const Agenda = lazy(() => import("./admin/pages/Agenda"));
+const DashboardPage = lazy(() => import("./admin/pages/DashboardPage"));
+const Inventario = lazy(() => import("./admin/pages/Inventario"));
+const Mascotas = lazy(() => import("./client/pages/Mascotas"));
+const Citas = lazy(() => import("./client/pages/Citas"));
+const ReservarHora = lazy(() => import("./client/pages/ReservarHora"));
+const Atencion = lazy(() => import("./veterinario/pages/Atencion"));
+const Insumos = lazy(() => import("./veterinario/pages/Insumos"));
+const MiAgenda = lazy(() => import("./veterinario/pages/MiAgenda"));
+const AgendaRecep = lazy(() => import("./recepcionista/pages/AgendaRecep"));
+const InicioRecepcionista = lazy(
+  () => import("./recepcionista/pages/InicioRecepcionista"),
+);
+const GestionPacientes = lazy(
+  () => import("./recepcionista/pages/GestionPacientes"),
+);
+const RegistroCobros = lazy(
+  () => import("./recepcionista/pages/RegistroCobros"),
+);
 
 export const appRouter = createBrowserRouter([
   {
@@ -60,6 +70,10 @@ export const appRouter = createBrowserRouter([
       {
         index: true,
         element: <Navigate to="/admin/DashboardPage" />,
+      },
+      {
+        path: "DashboardPage",
+        element: <DashboardPage />,
       },
       {
         path: "Agenda",
@@ -146,7 +160,7 @@ export const appRouter = createBrowserRouter([
       },
       {
         path: "Agenda",
-        element: <Agenda />,
+        element: <AgendaRecep />,
       },
       {
         path: "GestionPacientes",

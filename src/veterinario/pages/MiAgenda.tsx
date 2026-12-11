@@ -1,7 +1,5 @@
-import React from 'react'
+import React from "react";
 
-export const MiAgenda = () => {
-  return (
-    <div>MiAgenda</div>
-  )
+export default function MiAgenda() {
+  return <div>MiAgenda</div>;
 }

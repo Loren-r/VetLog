@@ -1,6 +1,4 @@
 import { Outlet } from "react-router";
-const AuthLayout = () => {
+export const AuthLayout = () => {
   return <Outlet />;
 };
-
-export default AuthLayout;

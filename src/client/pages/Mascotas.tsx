@@ -1,6 +1,6 @@
 import React from 'react'
 
-export const Mascotas = () => {
+export default function Mascotas () {
   return (
     <div>Mascotas</div>
   )

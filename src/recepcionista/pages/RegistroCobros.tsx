@@ -1,7 +1,5 @@
-import React from 'react'
+import React from "react";
 
-export const RegistroCobros = () => {
-  return (
-    <div>RegistroCobros</div>
-  )
+export default function RegistroCobros() {
+  return <div>RegistroCobros</div>;
 }

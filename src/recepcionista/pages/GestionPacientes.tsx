@@ -1,7 +1,5 @@
-import React from 'react'
+import React from "react";
 
-export const GestionPacientes = () => {
-  return (
-    <div>GestionPacientes</div>
-  )
+export default function GestionPacientes() {
+  return <div>GestionPacientes</div>;
 }

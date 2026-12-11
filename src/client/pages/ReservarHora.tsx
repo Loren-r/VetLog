@@ -1,6 +1,6 @@
 import React from 'react'
 
-export const ReservarHora = () => {
+export default function ReservarHora () {
   return (
     <div>ReservarHora</div>
   )
