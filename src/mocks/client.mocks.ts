@@ -1,0 +1,198 @@
+import type {
+  Atencion,
+  Cliente,
+  Disponibilidad,
+  Especialidad,
+  Mascota,
+  Reserva,
+  Usuario,
+} from "@/types/vetlog.types";
+
+export const MOCK_CLIENT_USER: Usuario & { cliente: Cliente } = {
+  id_usuario: 1,
+  nombre_usuario: "Camila",
+  apellido_usuario: "Rojas",
+  correo: "camila@vetlog.cl",
+  rol: "cliente",
+  estado: "Activo",
+  cliente: {
+    id_cliente: 1,
+    id_usuario: 1,
+    telefono1: "+56 9 8765 4321",
+    direccion: "Av. Libertador 1240, San Felipe",
+  },
+};
+
+export const MOCK_MASCOTAS: Mascota[] = [
+  {
+    id_mascota: 1,
+    id_especie: 1,
+    nombre_mascota: "Luna",
+    sexo: "hembra",
+    fecha_nacimiento: "2023-05-14",
+    color: "Dorado",
+    nro_chip: "981000012345678",
+    estado: "Activo",
+    fecha_registro: "2023-06-01",
+    especie: {
+      id_especie: 1,
+      nombre_especie: "perro",
+      raza: "Golden retriever",
+    },
+  },
+  {
+    id_mascota: 2,
+    id_especie: 2,
+    nombre_mascota: "Milo",
+    sexo: "macho",
+    fecha_nacimiento: "2024-08-20",
+    color: "Atigrado gris",
+    nro_chip: "981000087654321",
+    estado: "Activo",
+    fecha_registro: "2024-09-10",
+    especie: {
+      id_especie: 2,
+      nombre_especie: "gato",
+      raza: "Europeo común",
+    },
+  },
+];
+
+export const MOCK_ATENCIONES: Atencion[] = [
+  {
+    id_atencion: 101,
+    nro_reserva: 10,
+    id_agenda: 1,
+    id_mascota: 1,
+    fecha: "2026-11-12",
+    peso_actual: 26.4,
+    temperatura: 38.5,
+    observaciones: "Control anual y refuerzo de vacunación.",
+    estado: "cerrada",
+    detalles: [
+      {
+        id_atencion: 101,
+        id_servicio: 1,
+        nombre_servicio: "Vacuna Antirrábica",
+        cantidad: 1,
+        valor_unitario: 18000,
+        diagnostico: "Paciente sano",
+        tratamiento: "Dosis anual aplicada sin reacciones",
+      },
+      {
+        id_atencion: 101,
+        id_servicio: 2,
+        nombre_servicio: "Consulta Dermatológica",
+        cantidad: 1,
+        valor_unitario: 25000,
+        diagnostico: "Dermatitis leve",
+        tratamiento: "Baños medicados cada 7 días por 3 semanas",
+      },
+    ],
+  },
+  {
+    id_atencion: 102,
+    nro_reserva: 11,
+    id_agenda: 1,
+    id_mascota: 2,
+    fecha: "2026-10-04",
+    peso_actual: 4.8,
+    temperatura: 38.2,
+    observaciones: "Control preventivo felino.",
+    estado: "cerrada",
+    detalles: [
+      {
+        id_atencion: 102,
+        id_servicio: 3,
+        nombre_servicio: "Vacuna Triple Felina",
+        cantidad: 1,
+        valor_unitario: 20000,
+        diagnostico: "Sin hallazgos patológicos",
+        tratamiento: "Refuerzo anual",
+      },
+    ],
+  },
+];
+
+export const MOCK_RESERVAS: Reserva[] = [
+  {
+    nro_reserva: 21,
+    id_agenda: 2,
+    id_veterinario: 1,
+    fecha: "2026-12-22",
+    hora_inicio: "10:30:00",
+    hora_termino: "11:00:00",
+    id_cliente: 1,
+    id_mascota: 1,
+    fecha_reserva: "2026-12-14T18:00:00",
+    canal: "online",
+    motivo: "Control general",
+    estado: "confirmada",
+    mascota_nombre: "Luna",
+    veterinario_nombre: "Dra. Valentina Rojas",
+    especialidad_nombre: "Medicina general",
+  },
+  {
+    nro_reserva: 22,
+    id_agenda: 2,
+    id_veterinario: 2,
+    fecha: "2026-12-28",
+    hora_inicio: "16:00:00",
+    hora_termino: "16:30:00",
+    id_cliente: 1,
+    id_mascota: 2,
+    fecha_reserva: "2026-12-14T18:05:00",
+    canal: "online",
+    motivo: "Refuerzo anual",
+    estado: "pendiente",
+    mascota_nombre: "Milo",
+    veterinario_nombre: "Dr. Diego Fuentes",
+    especialidad_nombre: "Vacunación",
+  },
+];
+
+export const MOCK_ESPECIALIDADES: Especialidad[] = [
+  { id_especialidad: 1, nombre_especialidad: "Medicina general" },
+  { id_especialidad: 2, nombre_especialidad: "Vacunación" },
+  { id_especialidad: 3, nombre_especialidad: "Dermatología" },
+  { id_especialidad: 4, nombre_especialidad: "Control preventivo" },
+];
+
+export const MOCK_DISPONIBILIDAD: Disponibilidad[] = [
+  {
+    id_agenda: 2,
+    id_veterinario: 1,
+    veterinario_nombre: "Dra. Valentina Rojas",
+    fecha: "2026-12-16",
+    hora_inicio: "10:00:00",
+    hora_termino: "10:30:00",
+    estado: "disponible",
+  },
+  {
+    id_agenda: 2,
+    id_veterinario: 1,
+    veterinario_nombre: "Dra. Valentina Rojas",
+    fecha: "2026-12-16",
+    hora_inicio: "10:30:00",
+    hora_termino: "11:00:00",
+    estado: "disponible",
+  },
+  {
+    id_agenda: 2,
+    id_veterinario: 1,
+    veterinario_nombre: "Dra. Valentina Rojas",
+    fecha: "2026-12-16",
+    hora_inicio: "11:00:00",
+    hora_termino: "11:30:00",
+    estado: "disponible",
+  },
+  {
+    id_agenda: 2,
+    id_veterinario: 1,
+    veterinario_nombre: "Dra. Valentina Rojas",
+    fecha: "2026-12-16",
+    hora_inicio: "11:30:00",
+    hora_termino: "12:00:00",
+    estado: "disponible",
+  },
+];

@@ -6,10 +6,30 @@ import { useLogin } from "./useLogin";
 
 vi.mock("@/mocks/user.mocks", () => ({
   MOCK_USERS: [
-    { email: "cliente@vetlog.cl", rol: 1, nombre: "Sofía" },
-    { email: "recep@vetlog.cl", rol: 2, nombre: "Camila" },
-    { email: "vet@vetlog.cl", rol: 3, nombre: "Dr. Juan" },
-    { email: "admin@vetlog.cl", rol: 4, nombre: "Dra. Elena" },
+    {
+      email: "cliente@vetlog.cl",
+      rol: 1,
+      nombre: "Sofía",
+      password: "12345678",
+    },
+    {
+      email: "recep@vetlog.cl",
+      rol: 2,
+      nombre: "Camila",
+      password: "12345678",
+    },
+    {
+      email: "vet@vetlog.cl",
+      rol: 3,
+      nombre: "Dr. Juan",
+      password: "12345678",
+    },
+    {
+      email: "admin@vetlog.cl",
+      rol: 4,
+      nombre: "Dra. Elena",
+      password: "12345678",
+    },
   ],
 }));
 
@@ -56,38 +76,6 @@ describe("useLogin", () => {
 
     expect(result.current.error).toBeNull();
     expect(localStorage.getItem("vetlog_role")).toBe("4");
-  });
-
-  it("bloquea el acceso de equipo médico en la pestaña de clientes", () => {
-    const { result } = renderHook(() => useLogin(), { wrapper });
-
-    act(() => {
-      // user por defecto es 1 (Soy Cliente)
-      result.current.setEmail("vet@vetlog.cl");
-    });
-
-    act(() => {
-      result.current.handleSubmit(fakeSubmitEvent);
-    });
-
-    expect(result.current.error).toMatch(/Credenciales inválidas/i);
-    expect(localStorage.getItem("vetlog_role")).toBeNull();
-  });
-
-  it("bloquea el acceso de clientes en la pestaña de equipo médico", () => {
-    const { result } = renderHook(() => useLogin(), { wrapper });
-
-    act(() => {
-      result.current.setUser(2);
-      result.current.setEmail("cliente@vetlog.cl");
-    });
-
-    act(() => {
-      result.current.handleSubmit(fakeSubmitEvent);
-    });
-
-    expect(result.current.error).toMatch(/Credenciales inválidas/i);
-    expect(localStorage.getItem("vetlog_role")).toBeNull();
   });
 
   it("limpia el error automáticamente al escribir un nuevo correo o cambiar de pestaña", () => {

@@ -14,22 +14,25 @@ const RecepcLayout = lazy(() => import("./recepcionista/layouts/RecepcLayout"));
 const Agenda = lazy(() => import("./admin/pages/Agenda"));
 const DashboardPage = lazy(() => import("./admin/pages/DashboardPage"));
 const Inventario = lazy(() => import("./admin/pages/Inventario"));
-const Mascotas = lazy(() => import("./client/pages/Mascotas"));
 const Citas = lazy(() => import("./client/pages/Citas"));
 const ReservarHora = lazy(() => import("./client/pages/ReservarHora"));
-const Atencion = lazy(() => import("./veterinario/pages/Atencion"));
-const Insumos = lazy(() => import("./veterinario/pages/Insumos"));
-const MiAgenda = lazy(() => import("./veterinario/pages/MiAgenda"));
-const AgendaRecep = lazy(() => import("./recepcionista/pages/AgendaRecep"));
-const InicioRecepcionista = lazy(
-  () => import("./recepcionista/pages/InicioRecepcionista"),
-);
+
+const Mascotas = lazy(() => import("./client/pages/Mascotas"));
+
+const AgendaGeneral = lazy(() => import("./recepcionista/pages/AgendaGeneral"));
 const GestionPacientes = lazy(
   () => import("./recepcionista/pages/GestionPacientes"),
 );
 const RegistroCobros = lazy(
   () => import("./recepcionista/pages/RegistroCobros"),
 );
+
+// Imports diferidos arriba en app.router.tsx
+const AtencionClinica = lazy(
+  () => import("./veterinario/pages/AtencionClinica"),
+);
+const Insumos = lazy(() => import("./veterinario/pages/Insumos"));
+const MiAgenda = lazy(() => import("./veterinario/pages/MiAgenda"));
 
 export const appRouter = createBrowserRouter([
   {
@@ -87,7 +90,7 @@ export const appRouter = createBrowserRouter([
   },
 
   {
-    //client routes
+    // client routes
     path: "/client",
     element: (
       <ProtectedRoute allowedRole={1}>
@@ -97,7 +100,7 @@ export const appRouter = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/client/InicioCliente" />,
+        element: <Navigate to="/client/Mascotas" replace />,
       },
       {
         path: "Mascotas",
@@ -115,7 +118,7 @@ export const appRouter = createBrowserRouter([
   },
 
   {
-    //veterinary routes
+    // veterinario routes (rol 3)
     path: "/veterinario",
     element: (
       <ProtectedRoute allowedRole={3}>
@@ -125,24 +128,24 @@ export const appRouter = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/veterinario/InicioVeterinario" />,
+        element: <Navigate to="/veterinario/AtencionClinica" replace />,
       },
       {
-        path: "Atencion",
-        element: <Atencion />,
-      },
-      {
-        path: "MiAgenda",
-        element: <MiAgenda />,
+        path: "AtencionClinica",
+        element: <AtencionClinica />,
       },
       {
         path: "Insumos",
         element: <Insumos />,
       },
+      {
+        path: "MiAgenda",
+        element: <MiAgenda />,
+      },
     ],
   },
   {
-    //recepcionist routes
+    // recepcionista routes (rol 2)
     path: "/recepcionista",
     element: (
       <ProtectedRoute allowedRole={2}>
@@ -152,15 +155,11 @@ export const appRouter = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/recepcionista/InicioRecepcionista" />,
+        element: <Navigate to="/recepcionista/AgendaGeneral" replace />,
       },
       {
-        path: "InicioRecepcionista",
-        element: <InicioRecepcionista />,
-      },
-      {
-        path: "Agenda",
-        element: <AgendaRecep />,
+        path: "AgendaGeneral",
+        element: <AgendaGeneral />,
       },
       {
         path: "GestionPacientes",

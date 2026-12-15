@@ -57,7 +57,6 @@ export function useSignup() {
 
   const validateStep1 = (): boolean => {
     const newErrors: SignupErrors = {};
-    const emailLimpio = formData.email.trim().toLowerCase();
 
     if (!formData.nombre.trim()) {
       newErrors.nombre = "El nombre es obligatorio.";
@@ -66,12 +65,16 @@ export function useSignup() {
       newErrors.apellido = "El apellido es obligatorio.";
     }
 
-    if (!emailLimpio) {
-      newErrors.email = "Ingresa un correo electrónico.";
-    } else if (!EMAIL_REGEX.test(emailLimpio)) {
-      newErrors.email = "El formato del correo no es válido.";
-    } else if (MOCK_USERS.some((u) => u.email.toLowerCase() === emailLimpio)) {
-      newErrors.email = "Este correo ya está registrado. Inicia sesión.";
+    if (!formData.email.trim()) {
+      newErrors.email = "El correo electrónico es obligatorio";
+    } else if (!EMAIL_REGEX.test(formData.email.trim())) {
+      newErrors.email = "Ingresa un correo electrónico válido";
+    } else if (
+      MOCK_USERS.some(
+        (u) => u.email.toLowerCase() === formData.email.trim().toLowerCase(),
+      )
+    ) {
+      newErrors.email = "Este correo ya está registrado";
     }
 
     if (formData.password.length < 8) {

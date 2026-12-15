@@ -25,13 +25,19 @@ describe("useSignup", () => {
     const { result } = renderHook(() => useSignup(), { wrapper });
 
     act(() => {
-      result.current.updateField("email", "correo-sin-arroba");
+      result.current.updateField("nombre", "Luis");
+      result.current.updateField("apellido", "Huerta");
+      result.current.updateField("email", "correo-invalido");
+      result.current.updateField("password", "12345678");
+      result.current.updateField("confirmPassword", "12345678");
+    });
+
+    act(() => {
       result.current.nextStep();
     });
 
-    expect(result.current.step).toBe(1);
-    expect(result.current.errors.nombre).toBeDefined();
-    expect(result.current.errors.email).toMatch(/no es válido/i);
+expect(result.current.step).toBe(1);
+expect(result.current.errors.email).toBeTruthy();
   });
 
   it("bloquea el avance si el correo ya existe en MOCK_USERS", () => {

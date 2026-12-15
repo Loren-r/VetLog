@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  
+  <rect x="4" y="4" width="112" height="112" rx="26" fill="#FDF7F2" />
+
+  
+  <path d="M 55.5 26.5 L 82.5 17.5" stroke="#384C46" stroke-width="4" stroke-linecap="round" />
+  <path d="M 61.5 29 L 85.5 21.5" stroke="#9DA296" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M 66.5 31.5 L 88.5 25.5" stroke="#C9C0B5" stroke-width="2.8" stroke-linecap="round" />
+
+  
+  <path d="M 25.5 24 C 25.5 19, 29.5 18, 33.5 19.5 L 64.5 32 L 89.5 32 C 93 32, 94.5 34, 94.5 37.5 L 94.5 68 C 94.5 78, 87.5 82.5, 76.5 82.5" stroke="#384C46" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 25.5 24 L 25.5 66 C 25.5 92.5, 44.5 103, 64.5 102 C 75.5 101.5, 84.5 96, 88.5 88.5" stroke="#384C46" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" />
+
+  
+  <path d="M 31.5 18.5 H 43.5 V 44 L 37.5 40 L 31.5 44 Z" fill="#E5987E" />
+  <circle cx="37.5" cy="31" r="2.1" fill="#4A3B35" />
+  <circle cx="34.8" cy="27.5" r="1" fill="#4A3B35" />
+  <circle cx="37.5" cy="26.5" r="1" fill="#4A3B35" />
+  <circle cx="40.2" cy="27.5" r="1" fill="#4A3B35" />
+
+  
+  <path d="M 44.5 46 C 46.5 38, 57.5 36, 63.5 42.5 C 67.5 44, 73.5 44, 75.5 48.5 C 77 52, 73.5 56.5, 66.5 57 L 60.5 57" stroke="#384C46" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 44.5 45 C 39.5 48, 38.5 60, 44 62.5 C 49 64, 51 56, 49 48" stroke="#384C46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 40.5 58 C 37.5 69, 37.5 82, 41.5 93" stroke="#384C46" stroke-width="4.2" stroke-linecap="round" />
+  <path d="M 59.5 45.5 Q 62 48 64.5 45.5" stroke="#384C46" stroke-width="3" stroke-linecap="round" />
+
+  
+  <path d="M 51.5 70 L 53 60.5 L 58.5 65.5 L 63 61 L 65.5 69.5 C 69 72, 69 77.5, 64 79.5" stroke="#384C46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 51.5 70 C 46 77, 46 91, 53.5 95.5 C 61.5 100, 78.5 97, 80.5 89 C 82 83, 73.5 80.5, 64 79.5" stroke="#384C46" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 60 70.5 Q 62 72 64 70.5" stroke="#384C46" stroke-width="2.8" stroke-linecap="round" />
+  <path d="M 66 73.5 L 70.5 73 M 66 76 L 70.5 76.5" stroke="#384C46" stroke-width="2.2" stroke-linecap="round" />
+
+  
+  <path d="M 81.5 69 C 81.5 69, 75 64.5, 75 60.3 C 75 58, 76.8 56.5, 78.8 56.5 C 80.1 56.5, 81.1 57.3, 81.5 58.3 C 81.9 57.3, 82.9 56.5, 84.2 56.5 C 86.2 56.5, 88 58, 88 60.3 C 88 64.5, 81.5 69, 81.5 69 Z" fill="#E5987E" />
+</svg>

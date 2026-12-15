@@ -13,6 +13,7 @@ export function useLogin() {
   const [user, setUserState] = useState<1 | 2>(1);
   const [email, setEmailState] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
   const navigate = useNavigate();
 
   const setUser = (newUser: 1 | 2) => {
@@ -36,16 +37,12 @@ export function useLogin() {
     // Verificar Pestaña segun Rol
     if (usuarioEncontrado) {
       if (user === 1 && usuarioEncontrado.rol > 1) {
-        setError(
-          "Correo o contraseña incorrectos. Revisa tus credenciales.",
-        );
+        setError("Correo o contraseña incorrectos. Revisa tus credenciales.");
         return;
       }
 
       if (user === 2 && usuarioEncontrado.rol === 1) {
-        setError(
-          "Correo o contraseña incorrectos. Revisa tus credenciales.",
-        );
+        setError("Correo o contraseña incorrectos. Revisa tus credenciales.");
         return;
       }
     }
@@ -61,6 +58,8 @@ export function useLogin() {
     setUser,
     email,
     setEmail,
+    password,
+    setPassword,
     error,
     handleSubmit,
   };
