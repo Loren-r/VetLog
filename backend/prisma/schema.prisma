@@ -1,0 +1,504 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  cliente
+  recepcionista
+  veterinario
+  administrador
+  tecnico_veterinario
+}
+
+enum AccountStatus {
+  Activo
+  Inactivo
+  Bloqueada
+}
+
+enum OwnerStatus {
+  Activo
+  Inactivo
+}
+
+enum PetStatus {
+  Activo
+  Inactivo
+}
+
+enum AgendaStatus {
+  abierta
+  aprobada
+  cerrada
+}
+
+enum AvailabilityStatus {
+  disponible
+  reservado
+  bloqueado
+  Libre
+}
+
+enum ReservationChannel {
+  web
+  presencial
+  telefonica
+  online
+  telefonico
+}
+
+enum ReservationStatus {
+  pendiente
+  confirmada
+  cancelada
+  atendida
+  no_asiste
+  Llegada_confirmada
+}
+
+enum AttentionStatus {
+  en_curso
+  cerrada
+}
+
+enum ActiveStatus {
+  Activo
+  Inactivo
+}
+
+enum ChargeStatus {
+  pendiente
+  pagado
+  anulado
+}
+
+enum SupplyRequestStatus {
+  pendiente
+  aprobada
+  rechazada
+  recibida
+}
+
+enum AuditAction {
+  Crear
+  Modificar
+  Anular
+}
+
+model User {
+  idUsuario        Int           @id @default(autoincrement()) @map("id_usuario")
+  nombreUsuario    String        @map("nombre_usuario") @db.VarChar(100)
+  apellidoUsuario  String?       @map("apellido_usuario") @db.VarChar(100)
+  correo           String        @unique @db.VarChar(100)
+  passwordHash     String        @map("password_hash") @db.VarChar(255)
+  rol              UserRole
+  estado           AccountStatus @default(Activo)
+  intentosFallidos Int           @default(0) @map("intentos_fallidos")
+  telefono         String?       @db.VarChar(20)
+  fechaIngreso     DateTime?     @map("fecha_ingreso") @db.Date
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  cliente         Client?
+  veterinario     Veterinarian?
+  permissions     Permission[]
+  auditRecords    AuditRecord[]
+  attendanceStaff AttendanceStaff[]
+  supplyRequests  SupplyRequest[]
+
+  @@map("usuario")
+}
+
+model Client {
+  idCliente      Int      @id @default(autoincrement()) @map("id_cliente")
+  idUsuario      Int      @unique @map("id_usuario")
+  telefono1      String   @db.VarChar(20)
+  telefono2      String?  @db.VarChar(20)
+  correo2        String?  @db.VarChar(100)
+  direccion      String?  @db.VarChar(200)
+  tieneCuentaWeb Boolean  @default(false) @map("tiene_cuenta_web")
+  fechaRegistro  DateTime @default(now()) @map("fecha_registro") @db.Date
+
+  usuario      User          @relation(fields: [idUsuario], references: [idUsuario], onDelete: Restrict)
+  ownerships   Ownership[]
+  reservations Reservation[]
+
+  @@map("cliente")
+}
+
+model Veterinarian {
+  idVeterinarian Int @id @default(autoincrement()) @map("id_veterinario")
+  idUsuario      Int @unique @map("id_usuario")
+
+  usuario        User                    @relation(fields: [idUsuario], references: [idUsuario], onDelete: Restrict)
+  specialties    VeterinarianSpecialty[]
+  agendas        Agenda[]
+  availabilities Availability[]
+  reservations   Reservation[]
+  supplyRequests SupplyRequest[]
+
+  @@map("veterinario")
+}
+
+model Specialty {
+  idEspecialidad     Int     @id @default(autoincrement()) @map("id_especialidad")
+  nombreEspecialidad String  @unique @map("nombre_especialidad") @db.VarChar(80)
+  descripcion        String? @db.VarChar(120)
+
+  veterinarians VeterinarianSpecialty[]
+
+  @@map("especialidad")
+}
+
+model VeterinarianSpecialty {
+  idVeterinarian  Int       @map("id_veterinario")
+  idEspecialidad  Int       @map("id_especialidad")
+  fechaTitulacion DateTime? @map("fecha_titulacion") @db.Date
+
+  veterinario  Veterinarian @relation(fields: [idVeterinarian], references: [idVeterinarian], onDelete: Restrict)
+  especialidad Specialty    @relation(fields: [idEspecialidad], references: [idEspecialidad], onDelete: Restrict)
+
+  @@id([idVeterinarian, idEspecialidad])
+  @@map("veterinario_especialidad")
+}
+
+model Species {
+  idEspecie     Int    @id @default(autoincrement()) @map("id_especie")
+  nombreEspecie String @map("nombre_especie") @db.VarChar(10)
+  raza          String @db.VarChar(100)
+
+  pets Pet[]
+
+  @@unique([nombreEspecie, raza])
+  @@map("especie")
+}
+
+model Pet {
+  idMascota       Int       @id @default(autoincrement()) @map("id_mascota")
+  idEspecie       Int       @map("id_especie")
+  nombreMascota   String    @map("nombre_mascota") @db.VarChar(80)
+  sexo            String?   @db.VarChar(10)
+  fechaNacimiento DateTime? @map("fecha_nacimiento") @db.Date
+  color           String?   @db.VarChar(50)
+  nroChip         String?   @unique @map("nro_chip") @db.VarChar(50)
+  estado          PetStatus @default(Activo)
+  fechaRegistro   DateTime  @default(now()) @map("fecha_registro") @db.Date
+
+  especie      Species       @relation(fields: [idEspecie], references: [idEspecie], onDelete: Restrict)
+  ownerships   Ownership[]
+  reservations Reservation[]
+
+  @@map("mascota")
+}
+
+model Ownership {
+  idCliente    Int         @map("id_cliente")
+  idMascota    Int         @map("id_mascota")
+  fechaInicio  DateTime    @default(now()) @map("fecha_inicio") @db.Date
+  fechaTermino DateTime?   @map("fecha_termino") @db.Date
+  estado       OwnerStatus @default(Activo)
+
+  cliente      Client        @relation(fields: [idCliente], references: [idCliente], onDelete: Restrict)
+  mascota      Pet           @relation(fields: [idMascota], references: [idMascota], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@id([idCliente, idMascota])
+  @@map("dueno")
+}
+
+model Agenda {
+  idAgenda       Int          @id @default(autoincrement()) @map("id_agenda")
+  idVeterinarian Int          @map("id_veterinario")
+  mes            Int
+  anio           Int
+  fechaApertura  DateTime?    @map("fecha_apertura") @db.Date
+  fechaCierre    DateTime?    @map("fecha_cierre") @db.Date
+  estado         AgendaStatus @default(abierta)
+  observacion    String?      @db.VarChar(255)
+
+  veterinario    Veterinarian   @relation(fields: [idVeterinarian], references: [idVeterinarian], onDelete: Restrict)
+  availabilities Availability[]
+
+  @@unique([idVeterinarian, mes, anio])
+  @@map("agenda")
+}
+
+model Availability {
+  idAgenda       Int                @map("id_agenda")
+  idVeterinarian Int                @map("id_veterinario")
+  fecha          DateTime           @db.Date
+  horaInicio     DateTime           @map("hora_inicio") @db.Time
+  horaTermino    DateTime           @map("hora_termino") @db.Time
+  estado         AvailabilityStatus @default(disponible)
+
+  agenda       Agenda        @relation(fields: [idAgenda], references: [idAgenda], onDelete: Restrict)
+  veterinario  Veterinarian  @relation(fields: [idVeterinarian], references: [idVeterinarian], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@id([idAgenda, idVeterinarian, fecha, horaInicio, horaTermino])
+  @@map("disponibilidad")
+}
+
+model Reservation {
+  nroReserva         Int                @map("nro_reserva")
+  idAgenda           Int                @map("id_agenda")
+  idVeterinarian     Int                @map("id_veterinario")
+  fecha              DateTime           @db.Date
+  horaInicio         DateTime           @map("hora_inicio") @db.Time
+  horaTermino        DateTime           @map("hora_termino") @db.Time
+  idCliente          Int                @map("id_cliente")
+  idMascota          Int                @map("id_mascota")
+  fechaReserva       DateTime           @default(now()) @map("fecha_reserva")
+  canal              ReservationChannel
+  motivo             String?            @db.VarChar(255)
+  motivoModificacion String?            @map("motivo_modificacion") @db.VarChar(255)
+  estado             ReservationStatus  @default(confirmada)
+  motivoCancelacion  String?            @map("motivo_cancelacion") @db.VarChar(255)
+
+  availability Availability @relation(fields: [idAgenda, idVeterinarian, fecha, horaInicio, horaTermino], references: [idAgenda, idVeterinarian, fecha, horaInicio, horaTermino], onDelete: Restrict)
+  ownership    Ownership    @relation(fields: [idCliente, idMascota], references: [idCliente, idMascota], onDelete: Restrict)
+  cliente      Client       @relation(fields: [idCliente], references: [idCliente], onDelete: Restrict)
+  mascota      Pet          @relation(fields: [idMascota], references: [idMascota], onDelete: Restrict)
+  veterinario  Veterinarian @relation(fields: [idVeterinarian], references: [idVeterinarian], onDelete: Restrict)
+  attention    Attention?
+
+  @@id([nroReserva, idAgenda])
+  @@map("reserva")
+}
+
+model Service {
+  idServicio     Int          @id @default(autoincrement()) @map("id_servicio")
+  codigo         String       @unique @db.VarChar(30)
+  nombreServicio String       @map("nombre_servicio") @db.VarChar(100)
+  valorUnitario  Int          @map("valor_unitario")
+  estado         ActiveStatus @default(Activo)
+
+  attentionDetails AttentionDetail[]
+
+  @@map("servicio_clinico")
+}
+
+model Supply {
+  idInsumo      Int          @id @default(autoincrement()) @map("id_insumo")
+  codigo        String       @unique @db.VarChar(30)
+  nombreInsumo  String       @map("nombre_insumo") @db.VarChar(100)
+  unidadMedida  String       @map("unidad_medida") @db.VarChar(20)
+  valorUnitario Int          @map("valor_unitario")
+  stockActual   Int          @default(0) @map("stock_actual")
+  stockCritico  Int          @default(0) @map("stock_critico")
+  estado        ActiveStatus @default(Activo)
+
+  attentionSupplies SupplyAttentionDetail[]
+  purchaseDetails   PurchaseDetail[]
+  requestDetails    SupplyRequestDetail[]
+  losses            SupplyLoss[]
+
+  @@map("insumo")
+}
+
+model Attention {
+  idAtencion    Int             @id @default(autoincrement()) @map("id_atencion")
+  nroReserva    Int             @map("nro_reserva")
+  idAgenda      Int             @map("id_agenda")
+  idMascota     Int             @map("id_mascota")
+  fecha         DateTime        @default(now()) @db.Date
+  horaLlegada   DateTime?       @map("hora_llegada") @db.Time
+  horaAtencion  DateTime?       @map("hora_atencion") @db.Time
+  pesoActual    Decimal?        @map("peso_actual") @db.Decimal(5, 2)
+  temperatura   Decimal?        @db.Decimal(4, 2)
+  observaciones String?         @db.Text
+  estado        AttentionStatus @default(en_curso)
+
+  reservation Reservation       @relation(fields: [nroReserva, idAgenda], references: [nroReserva, idAgenda], onDelete: Restrict)
+  details     AttentionDetail[]
+  staff       AttendanceStaff[]
+  charge      Charge?
+
+  @@unique([nroReserva, idAgenda])
+  @@map("atencion")
+}
+
+model AttentionDetail {
+  idAtencion    Int     @map("id_atencion")
+  idServicio    Int     @map("id_servicio")
+  cantidad      Int
+  valorUnitario Int     @map("valor_unitario")
+  diagnostico   String? @db.Text
+  tratamiento   String? @db.Text
+
+  attention Attention               @relation(fields: [idAtencion], references: [idAtencion], onDelete: Restrict)
+  service   Service                 @relation(fields: [idServicio], references: [idServicio], onDelete: Restrict)
+  supplies  SupplyAttentionDetail[]
+
+  @@id([idAtencion, idServicio])
+  @@map("detalle_atencion")
+}
+
+model SupplyAttentionDetail {
+  idAtencion    Int @map("id_atencion")
+  idServicio    Int @map("id_servicio")
+  idInsumo      Int @map("id_insumo")
+  cantidad      Int
+  valorUnitario Int @map("valor_unitario")
+
+  detail AttentionDetail @relation(fields: [idAtencion, idServicio], references: [idAtencion, idServicio], onDelete: Restrict)
+  supply Supply          @relation(fields: [idInsumo], references: [idInsumo], onDelete: Restrict)
+
+  @@id([idAtencion, idServicio, idInsumo])
+  @@map("detalle_insumo")
+}
+
+model AttendanceStaff {
+  idAtencion Int     @map("id_atencion")
+  idUsuario  Int     @map("id_usuario")
+  funcion    String? @db.VarChar(20)
+
+  attention Attention @relation(fields: [idAtencion], references: [idAtencion], onDelete: Restrict)
+  usuario   User      @relation(fields: [idUsuario], references: [idUsuario], onDelete: Restrict)
+
+  @@id([idAtencion, idUsuario])
+  @@map("atencion_personal")
+}
+
+model Charge {
+  idCobro         Int          @id @default(autoincrement()) @map("id_cobro")
+  idAtencion      Int          @unique @map("id_atencion")
+  fechaRegistro   DateTime     @default(now()) @map("fecha_registro")
+  montoTotal      Int          @map("monto_total")
+  medioPago       String?      @map("medio_pago") @db.VarChar(40)
+  nroComprobante  String?      @map("nro_comprobante_externo") @db.VarChar(60)
+  motivoAnulacion String?      @map("motivo_anulacion") @db.VarChar(255)
+  estado          ChargeStatus @default(pendiente)
+
+  attention Attention @relation(fields: [idAtencion], references: [idAtencion], onDelete: Restrict)
+
+  @@map("registro_cobro")
+}
+
+model Purchase {
+  idCompra     Int      @id @default(autoincrement()) @map("id_compra")
+  fechaCompra  DateTime @default(now()) @map("fecha_compra") @db.Date
+  nroDocumento String?  @map("nro_documento") @db.VarChar(30)
+  proveedor    String?  @db.VarChar(100)
+  montoTotal   Int      @default(0) @map("monto_total")
+
+  details PurchaseDetail[]
+
+  @@map("compra")
+}
+
+model PurchaseDetail {
+  idCompra         Int       @map("id_compra")
+  idInsumo         Int       @map("id_insumo")
+  cantidad         Int
+  valorUnitario    Int       @map("valor_unitario")
+  fechaVencimiento DateTime? @map("fecha_vencimiento") @db.Date
+
+  purchase Purchase @relation(fields: [idCompra], references: [idCompra], onDelete: Restrict)
+  supply   Supply   @relation(fields: [idInsumo], references: [idInsumo], onDelete: Restrict)
+
+  @@id([idCompra, idInsumo])
+  @@map("detalle_compra")
+}
+
+model SupplyLoss {
+  idMerma     Int      @id @default(autoincrement()) @map("id_merma")
+  idInsumo    Int      @map("id_insumo")
+  fecha       DateTime @default(now()) @db.Date
+  cantidad    Int
+  motivo      String   @db.VarChar(80)
+  observacion String?  @db.VarChar(200)
+
+  supply Supply @relation(fields: [idInsumo], references: [idInsumo], onDelete: Restrict)
+
+  @@map("merma")
+}
+
+model SupplyRequest {
+  idSolicitud    Int                 @id @default(autoincrement()) @map("id_solicitud")
+  idVeterinarian Int                 @map("id_veterinario")
+  idUsuario      Int                 @map("id_usuario")
+  fecha          DateTime            @default(now())
+  descripcion    String?             @db.Text
+  estado         SupplyRequestStatus @default(pendiente)
+  motivoRechazo  String?             @map("motivo_rechazo") @db.VarChar(255)
+
+  veterinarian Veterinarian          @relation(fields: [idVeterinarian], references: [idVeterinarian], onDelete: Restrict)
+  usuario      User                  @relation(fields: [idUsuario], references: [idUsuario], onDelete: Restrict)
+  details      SupplyRequestDetail[]
+
+  @@map("solicitud_insumo")
+}
+
+model SupplyRequestDetail {
+  idSolicitud Int @map("id_solicitud")
+  idInsumo    Int @map("id_insumo")
+  cantidad    Int
+
+  request SupplyRequest @relation(fields: [idSolicitud], references: [idSolicitud], onDelete: Restrict)
+  supply  Supply        @relation(fields: [idInsumo], references: [idInsumo], onDelete: Restrict)
+
+  @@id([idSolicitud, idInsumo])
+  @@map("detalle_solicitud")
+}
+
+model Form {
+  idFormulario     Int     @id @default(autoincrement()) @map("id_formulario")
+  codigo           String  @unique @db.VarChar(20)
+  nombreFormulario String? @map("nombre_formulario") @db.VarChar(100)
+  descripcion      String? @db.VarChar(200)
+
+  permissions Permission[]
+
+  @@map("formulario")
+}
+
+model Profile {
+  idPerfil     Int     @id @default(autoincrement()) @map("id_perfil")
+  nombrePerfil String  @unique @map("nombre_perfil") @db.VarChar(50)
+  visible      Boolean @default(true)
+  habilitado   Boolean @default(true)
+  agregar      Boolean @default(false)
+  modificar    Boolean @default(false)
+  eliminar     Boolean @default(false)
+  consultar    Boolean @default(true)
+  listar       Boolean @default(true)
+  imprimir     Boolean @default(false)
+
+  permissions Permission[]
+
+  @@map("perfil")
+}
+
+model Permission {
+  idUsuario    Int @map("id_usuario")
+  idFormulario Int @map("id_formulario")
+  idPerfil     Int @map("id_perfil")
+
+  usuario User    @relation(fields: [idUsuario], references: [idUsuario], onDelete: Cascade)
+  form    Form    @relation(fields: [idFormulario], references: [idFormulario], onDelete: Cascade)
+  profile Profile @relation(fields: [idPerfil], references: [idPerfil], onDelete: Restrict)
+
+  @@id([idUsuario, idFormulario])
+  @@map("permiso")
+}
+
+model AuditRecord {
+  idLog         Int         @id @default(autoincrement()) @map("id_log")
+  idUsuario     Int?        @map("id_usuario")
+  usuarioCorreo String      @map("usuario_correo") @db.VarChar(100)
+  modulo        String      @db.VarChar(50)
+  accion        AuditAction
+  elemento      String      @db.VarChar(100)
+  detalle       String      @db.VarChar(500)
+  fecha         DateTime    @default(now())
+
+  usuario User? @relation(fields: [idUsuario], references: [idUsuario], onDelete: SetNull)
+
+  @@map("registro_transaccion")
+}

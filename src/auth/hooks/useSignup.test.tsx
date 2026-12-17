@@ -4,10 +4,6 @@ import { MemoryRouter } from "react-router";
 import type { ReactNode, SyntheticEvent } from "react";
 import { useSignup } from "./useSignup";
 
-vi.mock("@/mocks/user.mocks", () => ({
-  MOCK_USERS: [{ email: "registrado@vetlog.cl", rol: 1, nombre: "Sofía" }],
-}));
-
 const wrapper = ({ children }: { children: ReactNode }) => (
   <MemoryRouter>{children}</MemoryRouter>
 );
@@ -40,13 +36,13 @@ expect(result.current.step).toBe(1);
 expect(result.current.errors.email).toBeTruthy();
   });
 
-  it("bloquea el avance si el correo ya existe en MOCK_USERS", () => {
+  it("permite continuar cuando el formato del correo es válido", () => {
     const { result } = renderHook(() => useSignup(), { wrapper });
 
     act(() => {
       result.current.updateField("nombre", "Luis");
       result.current.updateField("apellido", "Huerta");
-      result.current.updateField("email", "REGISTRADO@VETLOG.CL");
+      result.current.updateField("email", "nuevo@vetlog.cl");
       result.current.updateField("password", "12345678");
       result.current.updateField("confirmPassword", "12345678");
     });
@@ -55,8 +51,7 @@ expect(result.current.errors.email).toBeTruthy();
       result.current.nextStep();
     });
 
-    expect(result.current.step).toBe(1);
-    expect(result.current.errors.email).toMatch(/ya está registrado/i);
+    expect(result.current.step).toBe(2);
   });
 
   it("valida longitud mínima y coincidencia de contraseñas", () => {

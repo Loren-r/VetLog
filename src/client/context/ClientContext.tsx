@@ -20,6 +20,7 @@ import {
   STORAGE_KEYS,
   type UsuarioSesion,
 } from "@/lib/storageKeys";
+import { ApiError, apiFetch } from "@/lib/api";
 
 interface ClientePersistido {
   id_cliente: number;
@@ -321,7 +322,7 @@ function leerBloquesDisponibles(
 }
 
 export function ClientProvider({ children }: { children: ReactNode }) {
-  const [perfil] = useState(getAuthenticatedClientProfile);
+  const [perfil, setPerfil] = useState(getAuthenticatedClientProfile);
   const [mascotas, setMascotas] = useState<Mascota[]>(() =>
     leerMascotasCliente(perfil),
   );
@@ -332,13 +333,116 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     leerAvisosCliente(perfil?.id_cliente),
   );
 
+  useEffect(() => {
+    if (!perfil) return;
+    if (!localStorage.getItem("vetlog_access_token")) return;
+    let activo = true;
+
+    const cargarApi = async () => {
+      try {
+        const [perfilApi, mascotasApi, reservasApi, atencionesApi, avisosApi, agendasApi] =
+          await Promise.all([
+            apiFetch<{
+              idCliente: number;
+              telefono1?: string;
+              direccion?: string;
+              usuario?: { correo: string; nombreUsuario: string; apellidoUsuario?: string; telefono?: string };
+            }>("/clients/me"),
+            apiFetch<Record<string, unknown>[]>(" /pets".trim()),
+            apiFetch<Record<string, unknown>[]>(" /reservations".trim()),
+            apiFetch<Record<string, unknown>[]>(" /atenciones".trim()),
+            apiFetch<Record<string, unknown>[]>(" /avisos".trim()),
+            apiFetch<Record<string, unknown>[]>(" /agendas".trim()),
+          ]);
+        if (!activo) return;
+
+        const usuario = perfilApi.usuario;
+        const perfilNormalizado: PerfilCliente = {
+          id_cliente: perfilApi.idCliente,
+          correo: usuario?.correo ?? perfil.correo,
+          nombre_completo: `${usuario?.nombreUsuario ?? ""} ${usuario?.apellidoUsuario ?? ""}`.trim() || perfil.nombre_completo,
+          telefono: perfilApi.telefono1 ?? usuario?.telefono ?? perfil.telefono,
+          direccion: perfilApi.direccion ?? perfil.direccion,
+        };
+        setPerfil(perfilNormalizado);
+
+        const mascotasNormalizadas = mascotasApi.map((pet) => ({
+          id_mascota: Number(pet.idMascota ?? pet.id_mascota),
+          id_especie: Number(pet.idEspecie ?? pet.id_especie ?? 0),
+          nombre_mascota: String(pet.nombreMascota ?? pet.nombre_mascota ?? ""),
+          sexo: String(pet.sexo ?? "") as Mascota["sexo"],
+          fecha_nacimiento: String(pet.fechaNacimiento ?? pet.fecha_nacimiento ?? ""),
+          color: (pet.color as string | null) ?? null,
+          nro_chip: (pet.nroChip ?? pet.nro_chip as string | null) ?? null,
+          estado: String(pet.estado ?? "Activo") as Mascota["estado"],
+          fecha_registro: String(pet.fechaRegistro ?? pet.fecha_registro ?? ""),
+          especie: pet.especie && typeof pet.especie === "object"
+            ? {
+                id_especie: Number((pet.especie as Record<string, unknown>).idEspecie ?? (pet.especie as Record<string, unknown>).id_especie),
+                nombre_especie: String((pet.especie as Record<string, unknown>).nombreEspecie ?? (pet.especie as Record<string, unknown>).nombre_especie ?? ""),
+                raza: String((pet.especie as Record<string, unknown>).raza ?? "Mestizo"),
+              }
+            : undefined,
+        })) as Mascota[];
+        setMascotas(mascotasNormalizadas);
+        localStorage.setItem(STORAGE_KEYS.MASCOTAS, JSON.stringify(mascotasNormalizadas));
+
+        const reservasNormalizadas = reservasApi.map((reserva) => ({
+          ...reserva,
+          nro_reserva: Number(reserva.nro_reserva ?? reserva.nroReserva),
+          id_agenda: Number(reserva.id_agenda ?? reserva.idAgenda),
+          id_veterinario: Number(reserva.id_veterinario ?? reserva.idVeterinarian),
+          id_cliente: Number(reserva.id_cliente ?? reserva.idCliente),
+          id_mascota: Number(reserva.id_mascota ?? reserva.idMascota),
+          fecha: String(reserva.fecha ?? ""),
+          hora_inicio: String(reserva.hora_inicio ?? reserva.horaInicio ?? "").slice(0, 5),
+          hora_termino: String(reserva.hora_termino ?? reserva.horaTermino ?? "").slice(0, 5),
+        })) as unknown as Reserva[];
+        setReservas(reservasNormalizadas);
+        localStorage.setItem(STORAGE_KEYS.RESERVAS, JSON.stringify(reservasNormalizadas));
+
+        const atencionesNormalizadas = atencionesApi as unknown as Atencion[];
+        localStorage.setItem(STORAGE_KEYS.ATENCIONES, JSON.stringify(atencionesNormalizadas));
+
+        const avisosNormalizados = avisosApi.map((aviso) => ({
+          id_aviso: Number(aviso.id_aviso ?? aviso.nro_reserva ?? Date.now()),
+          id_cliente: Number(aviso.id_cliente ?? perfilApi.idCliente),
+          nro_reserva: Number(aviso.nro_reserva ?? aviso.nroReserva ?? 0),
+          mensaje: String(aviso.mensaje ?? ""),
+          fecha: String(aviso.fecha ?? new Date().toISOString()),
+          leido: false,
+          tipo: String(aviso.tipo ?? "confirmacion") as AvisoCliente["tipo"],
+        }));
+        setAvisos(avisosNormalizados);
+        localStorage.setItem(STORAGE_KEYS.AVISOS, JSON.stringify(avisosNormalizados));
+
+        localStorage.setItem(STORAGE_KEYS.AGENDAS, JSON.stringify(agendasApi));
+      } catch (error) {
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return;
+      }
+    };
+
+    void cargarApi();
+    return () => { activo = false; };
+  }, []);
+
   const isCurrentClient = () => {
-    const actual = getAuthenticatedClientProfile();
+    if (!perfil) return false;
+    const session = readStorageJSON<UsuarioSesion | null>(
+      STORAGE_KEYS.SESSION,
+      null,
+    );
+    const email = localStorage
+      .getItem(STORAGE_KEYS.AUTH_EMAIL)
+      ?.trim()
+      .toLowerCase();
     return Boolean(
-      perfil &&
-        actual &&
-        actual.id_cliente === perfil.id_cliente &&
-        actual.correo.toLowerCase() === perfil.correo.toLowerCase(),
+      session &&
+        session.rol === 1 &&
+        session.id_cliente === perfil.id_cliente &&
+        session.correo.trim().toLowerCase() ===
+          perfil.correo.trim().toLowerCase() &&
+        (!email || session.correo.trim().toLowerCase() === email),
     );
   };
 
@@ -504,6 +608,21 @@ export function ClientProvider({ children }: { children: ReactNode }) {
         },
       ]),
     );
+    void apiFetch("/pets", {
+      method: "POST",
+      body: JSON.stringify({
+        nombreMascota: nueva.nombre_mascota,
+        especie: nueva.especie?.nombre_especie
+          ? String(nueva.especie.nombre_especie).charAt(0).toUpperCase() +
+            String(nueva.especie.nombre_especie).slice(1)
+          : nueva.especie,
+        raza: nueva.especie?.raza,
+        sexo: data.sexo,
+        fechaNacimiento: data.fecha_nacimiento,
+        color: data.color,
+        nroChip: data.nro_chip,
+      }),
+    }).catch(() => undefined);
     appendAuditoria({
       modulo: "Clientes",
       accion: "Crear",
@@ -524,16 +643,13 @@ export function ClientProvider({ children }: { children: ReactNode }) {
   const agregarReserva = (
     data: NuevaReservaInput,
   ): ResultadoCliente<Reserva> => {
-    if (!isCurrentClient() || !perfil) {
-      return { ok: false, error: AUTHORIZATION_ERROR };
-    }
     if (!data.id_mascota) {
       return { ok: false, error: "Debe seleccionar una mascota" };
     }
-    if (
-      !mascotas.some((m) => m.id_mascota === data.id_mascota) ||
-      !ownsActivePet(perfil.id_cliente, data.id_mascota)
-    ) {
+    if (!perfil) {
+      return { ok: false, error: AUTHORIZATION_ERROR };
+    }
+    if (!ownsActivePet(perfil.id_cliente, data.id_mascota)) {
       return { ok: false, error: AUTHORIZATION_ERROR };
     }
     if (data.fecha < getHoyISOLocal()) {
@@ -599,6 +715,20 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     };
     persistirReservasCliente([...reservas, nueva]);
     actualizarEstadoBloque(nueva, "reservada");
+    void apiFetch("/reservations", {
+      method: "POST",
+      body: JSON.stringify({
+        id_agenda: data.id_agenda,
+        id_veterinario: data.id_veterinario,
+        id_especialidad: data.id_especialidad,
+        fecha: data.fecha,
+        hora_inicio: data.hora_inicio,
+        hora_termino: data.hora_termino,
+        id_mascota: data.id_mascota,
+        canal: "web",
+        motivo: data.motivo,
+      }),
+    }).catch(() => undefined);
     const aviso = writeAviso(
       perfil.id_cliente,
       nextNro,
@@ -654,6 +784,10 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     );
     persistirReservasCliente(actualizadas);
     actualizarEstadoBloque(reserva, "Libre");
+    void apiFetch(`/reservations/${nroReserva}/cancelar`, {
+      method: "PATCH",
+      body: JSON.stringify({ motivo_cancelacion: motivo.trim(), motivo: motivo.trim() }),
+    }).catch(() => undefined);
     const aviso = writeAviso(
       perfil.id_cliente,
       nroReserva,
@@ -743,6 +877,18 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     persistirReservasCliente(actualizadas);
     actualizarEstadoBloque(reserva, "Libre");
     actualizarEstadoBloque(actualizada, "reservada");
+    void apiFetch(`/reservations/${data.nro_reserva}/reprogramar`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        id_agenda: data.id_agenda,
+        id_veterinario: data.id_veterinario,
+        id_especialidad: data.id_especialidad,
+        fecha: data.fecha,
+        hora_inicio: data.hora_inicio,
+        hora_termino: data.hora_termino,
+        motivo_modificacion: data.motivo?.trim(),
+      }),
+    }).catch(() => undefined);
     const aviso = writeAviso(
       perfil.id_cliente,
       data.nro_reserva,

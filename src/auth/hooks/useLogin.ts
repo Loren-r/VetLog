@@ -28,11 +28,11 @@ export function useLogin() {
     if (error) setError(null);
   };
 
-  const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
-    const resultado = iniciarSesion(email, password);
+    const resultado = await iniciarSesion(email, password);
     if (!resultado.ok || !resultado.usuario) {
       setError(resultado.error ?? "Correo o contraseña incorrectos. Revisa tus credenciales");
       return;

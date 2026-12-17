@@ -1,6 +1,5 @@
 import { useState, type SyntheticEvent } from "react";
 import { useNavigate } from "react-router";
-import { MOCK_USERS } from "@/mocks/user.mocks";
 
 export interface SignupData {
   nombre: string;
@@ -69,12 +68,6 @@ export function useSignup() {
       newErrors.email = "El correo electrónico es obligatorio";
     } else if (!EMAIL_REGEX.test(formData.email.trim())) {
       newErrors.email = "Ingresa un correo electrónico válido";
-    } else if (
-      MOCK_USERS.some(
-        (u) => u.email.toLowerCase() === formData.email.trim().toLowerCase(),
-      )
-    ) {
-      newErrors.email = "Este correo ya está registrado";
     }
 
     if (formData.password.length < 8) {

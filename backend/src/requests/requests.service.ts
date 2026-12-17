@@ -1,0 +1,10 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma.service.js';
+@Injectable()
+export class RequestsService{constructor(private readonly prisma:PrismaService){}
+serialize(r:any){return{...r,id_solicitud:r.idSolicitud,estado:r.estado,detalles:r.details?.map((d:any)=>({id_insumo:d.idInsumo,cantidad:d.cantidad,nombre_insumo:d.supply?.nombreInsumo}))};}
+async findAll(user:any){const vet=user.rol==='veterinario'?await this.prisma.veterinarian.findUnique({where:{idUsuario:user.sub}}):null;const rows=await this.prisma.supplyRequest.findMany({where:vet?{idVeterinarian:vet.idVeterinarian}:{},include:{details:{include:{supply:true}}},orderBy:{idSolicitud:'desc'}});return rows.map((r)=>this.serialize(r));}
+async create(dto:any,user:any){const vet=await this.prisma.veterinarian.findUnique({where:{idUsuario:user.sub}});if(!vet)throw new ConflictException('Veterinario no encontrado');const items=(dto.detalles??dto.items??dto.insumos??[]) as any[];if(!items.length)throw new ConflictException('Debe completar los campos obligatorios');
+return this.prisma.supplyRequest.create({data:{idVeterinarian:vet.idVeterinarian,idUsuario:user.sub,descripcion:dto.descripcion?.trim()||null,details:{create:items.map((i:any)=>{const c=Number(i.cantidad);if(!Number.isFinite(c)||c<=0)throw new ConflictException('Debe ingresar un número válido');return{idInsumo:Number(i.id_insumo??i.idInsumo),cantidad:c};})}},include:{details:{include:{supply:true}}}}).then((r)=>this.serialize(r));}
+async update(id:number,dto:any,user:any){const r=await this.prisma.supplyRequest.findUnique({where:{idSolicitud:id}});if(!r)throw new NotFoundException('Solicitud no encontrada');const estado=dto.estado??dto.nuevo_estado;if(!['aprobada','rechazada','recibida'].includes(estado))throw new ConflictException('Debe completar los campos obligatorios');const updated=await this.prisma.supplyRequest.update({where:{idSolicitud:id},data:{estado,motivoRechazo:dto.motivo_rechazo?.trim()||null},include:{details:{include:{supply:true}}}});return this.serialize(updated);}
+}

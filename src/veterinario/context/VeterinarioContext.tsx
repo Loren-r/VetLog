@@ -37,6 +37,7 @@ import type {
   SolicitudInsumo,
   Reserva,
 } from "@/types/vetlog.types";
+import { apiFetch } from "@/lib/api";
 
 export interface ResultadoVetOperacion {
   ok: boolean;
@@ -207,7 +208,7 @@ export function VeterinarioProvider({ children }: { children: ReactNode }) {
   const [insumos, setInsumos] = useState<InsumoClinico[]>(
     readInsumosVetStorage,
   );
-  const [serviciosCatalogo] = useState<ServicioClinico[]>(() =>
+  const [serviciosCatalogo, setServiciosCatalogo] = useState<ServicioClinico[]>(() =>
     readStorageJSON<ServicioClinico[]>(
       STORAGE_KEYS.SERVICIOS,
       MOCK_SERVICIOS_ADMIN,
@@ -229,6 +230,41 @@ export function VeterinarioProvider({ children }: { children: ReactNode }) {
     readSolicitudesVetStorage,
   );
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(true);
+
+  useEffect(() => {
+    const cargar = async () => {
+      try {
+        const [insumosApi, serviciosApi, solicitudesApi, agendasApi] = await Promise.all([
+          apiFetch<Insumo[]>("/insumos").catch(() => []),
+          apiFetch<ServicioClinico[]>("/servicios").catch(() => []),
+          apiFetch<SolicitudInsumo[]>("/solicitudes").catch(() => []),
+          apiFetch<AgendaMensual[]>("/agendas").catch(() => []),
+        ]);
+        if (insumosApi.length) {
+          setInsumos(
+            insumosApi
+              .filter((i) => i.estado === "Activo")
+              .map((i) => ({
+                id_insumo: i.id_insumo,
+                codigo: i.codigo,
+                nombre_insumo: i.nombre_insumo,
+                categoria: "Insumo clínico",
+                unidad_corta: i.unidad_medida,
+                valor_unitario: i.valor_unitario,
+                disponible: i.stock_actual,
+                minimo: i.stock_critico,
+              })),
+          );
+        }
+        if (serviciosApi.length) setServiciosCatalogo(serviciosApi.filter((s) => s.estado === "Activo"));
+        if (solicitudesApi.length) setSolicitudes(solicitudesApi);
+        if (agendasApi.length) setAgendas(agendasApi);
+      } catch {
+        // Caché local conservado si el API no está disponible.
+      }
+    };
+    void cargar();
+  }, []);
 
   const agendasVet = agendas.filter(
     (a) => a.id_veterinario === MOCK_VET_PROFILE.id_veterinario,
@@ -645,6 +681,9 @@ export function VeterinarioProvider({ children }: { children: ReactNode }) {
       elemento: `Ficha ${consulta.codigo_atencion}`,
       detalle: `Registró ficha clínica de ${consulta.mascota_nombre}`,
     });
+    if (consulta.id_atencion > 0 && localStorage.getItem("vetlog_access_token")) {
+      void apiFetch(`/atenciones/${consulta.id_atencion}/inclose`, { method: "POST" }).catch(() => undefined);
+    }
     return { ok: true, mensaje: "Ficha registrada correctamente" };
   };
 

@@ -44,6 +44,7 @@ import type {
 } from "@/types/vetlog.types";
 
 import { formatPeriodoMes } from "../utils/adminFormatters";
+import { apiFetch } from "@/lib/api";
 
 const validarNumeroNoNegativo = (raw: number | string): number | string => {
   const texto = String(raw).trim();
@@ -257,6 +258,39 @@ export function AdministradorProvider({ children }: { children: ReactNode }) {
   const [agendas, setAgendas] = useState<AgendaMensual[]>(readAgendasStorage);
 
   useEffect(() => {
+    const cargar = async () => {
+      try {
+        const [personalApi, especialidadesApi, serviciosApi, insumosApi, mermasApi, solicitudesApi, comprasApi, auditoriaApi, configuracionApi, agendasApi] =
+          await Promise.all([
+            apiFetch<PersonalClinico[]>("/personal").catch(() => []),
+            apiFetch<Especialidad[]>("/especialidades").catch(() => []),
+            apiFetch<ServicioClinico[]>("/servicios").catch(() => []),
+            apiFetch<Insumo[]>("/insumos").catch(() => []),
+            apiFetch<MermaInsumo[]>("/mermas").catch(() => []),
+            apiFetch<SolicitudInsumo[]>("/solicitudes").catch(() => []),
+            apiFetch<OrdenCompraInsumo[]>("/compras").catch(() => []),
+            apiFetch<RegistroAuditoria[]>("/auditoria").catch(() => []),
+            apiFetch<ConfiguracionClinica>("/configuracion").catch(() => null),
+            apiFetch<AgendaMensual[]>("/agendas").catch(() => []),
+          ]);
+        if (personalApi.length) setPersonal(personalApi);
+        if (especialidadesApi.length) setEspecialidades(especialidadesApi);
+        if (serviciosApi.length) setServicios(serviciosApi);
+        if (insumosApi.length) setInsumos(insumosApi);
+        if (mermasApi.length) setMermas(mermasApi);
+        if (solicitudesApi.length) setSolicitudes(solicitudesApi);
+        if (comprasApi.length) setCompras(comprasApi);
+        if (auditoriaApi.length) setAuditoria(auditoriaApi);
+        if (configuracionApi) setConfiguracion(configuracionApi);
+        if (agendasApi.length) setAgendas(agendasApi);
+      } catch {
+        // Caché local conservado si el API no está disponible.
+      }
+    };
+    void cargar();
+  }, []);
+
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.PERSONAL, JSON.stringify(personal));
   }, [personal]);
 
@@ -369,6 +403,9 @@ export function AdministradorProvider({ children }: { children: ReactNode }) {
     };
 
     setPersonal((prev) => [nuevo, ...prev]);
+    if (localStorage.getItem("vetlog_access_token")) {
+      void apiFetch("/personal", { method: "POST", body: JSON.stringify(data) }).catch(() => undefined);
+    }
     registrarLog(
       "Personal",
       "Crear",

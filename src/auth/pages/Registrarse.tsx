@@ -21,11 +21,11 @@ export default function RegistroCliente() {
   const [error, setError] = useState("");
   const [exito, setExito] = useState("");
 
-  const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setExito("");
 
-    const res = registrarClienteWeb({
+    const res = await registrarClienteWeb({
       nombre,
       apellido,
       telefono,

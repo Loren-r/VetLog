@@ -30,6 +30,7 @@ import type {
   Mascota,
   RegistroCobro,
 } from "@/types/vetlog.types";
+import { ApiError, apiFetch } from "@/lib/api";
 
 export interface NuevaCitaRecepcionInput {
   id_cliente: number;
@@ -453,6 +454,117 @@ export function RecepcionistaProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
+    if (!localStorage.getItem("vetlog_access_token")) return;
+    let activo = true;
+    const cargarApi = async () => {
+      try {
+        const [petsApi, reservasApi, cobrosApi, atencionesApi, agendasApi] =
+          await Promise.all([
+            apiFetch<Record<string, unknown>[]>(" /pets".trim()),
+            apiFetch<Record<string, unknown>[]>(" /reservations".trim()),
+            apiFetch<Record<string, unknown>[]>(" /cobros".trim()),
+            apiFetch<Record<string, unknown>[]>(" /atenciones".trim()),
+            apiFetch<Record<string, unknown>[]>(" /agendas".trim()),
+          ]);
+        if (!activo) return;
+
+        const tutoresNormalizados = new Map<number, TutorConMascotas>();
+        for (const pet of petsApi) {
+          const ownerships = Array.isArray(pet.ownerships)
+            ? pet.ownerships as Array<Record<string, unknown>>
+            : [];
+          const ownership = ownerships.find((item) => item.estado === "Activo");
+          const client = ownership?.cliente as Record<string, unknown> | undefined;
+          const user = client?.usuario as Record<string, unknown> | undefined;
+          const idCliente = Number(ownership?.idCliente ?? ownership?.id_cliente ?? 0);
+          if (!idCliente) continue;
+          const tutor = tutoresNormalizados.get(idCliente) ?? {
+            id_cliente: idCliente,
+            id_usuario: Number(user?.idUsuario ?? idCliente + 100),
+            nombre_completo: `${String(user?.nombreUsuario ?? "")} ${String(user?.apellidoUsuario ?? "")}`.trim(),
+            correo: String(user?.correo ?? ""),
+            telefono1: String(user?.telefono ?? ""),
+            direccion: "",
+            mascotas: [],
+          };
+          const species = pet.especie as Record<string, unknown> | undefined;
+          tutor.mascotas.push({
+            id_mascota: Number(pet.idMascota ?? pet.id_mascota),
+            id_especie: Number(pet.idEspecie ?? pet.id_especie ?? species?.idEspecie ?? 0),
+            nombre_mascota: String(pet.nombreMascota ?? pet.nombre_mascota ?? ""),
+            sexo: String(pet.sexo ?? "") as Mascota["sexo"],
+            fecha_nacimiento: String(pet.fechaNacimiento ?? pet.fecha_nacimiento ?? ""),
+            estado: String(pet.estado ?? "Activo") as Mascota["estado"],
+            fecha_registro: String(pet.fechaRegistro ?? pet.fecha_registro ?? ""),
+            especie: {
+              id_especie: Number(species?.idEspecie ?? species?.id_especie ?? 0),
+              nombre_especie: (String(species?.nombreEspecie ?? species?.nombre_especie ?? "").toLowerCase() === "gato"
+                ? "gato"
+                : "perro"),
+              raza: String(species?.raza ?? "Mestizo"),
+            },
+          });
+          tutoresNormalizados.set(idCliente, tutor);
+        }
+        const tutoresApi = [...tutoresNormalizados.values()];
+        setTutores(tutoresApi);
+        localStorage.setItem(KEY_TUTORES, JSON.stringify(tutoresApi));
+        localStorage.setItem(LEGACY_KEY_TUTORES, JSON.stringify(tutoresApi));
+        setDuenos(tutoresApi.flatMap((tutor) => tutor.mascotas.map((mascota) => ({
+          id_cliente: tutor.id_cliente,
+          id_mascota: mascota.id_mascota,
+          estado: "Activo",
+          fecha_inicio: mascota.fecha_registro || getHoyISOLocal(),
+        }))));
+
+        const citasApi = reservasApi.map((cita) => ({
+          ...cita,
+          nro_reserva: Number(cita.nro_reserva ?? cita.nroReserva),
+          id_agenda: Number(cita.id_agenda ?? cita.idAgenda),
+          id_veterinario: Number(cita.id_veterinario ?? cita.idVeterinarian),
+          id_cliente: Number(cita.id_cliente ?? cita.idCliente),
+          id_mascota: Number(cita.id_mascota ?? cita.idMascota),
+          fecha: String(cita.fecha ?? ""),
+          hora_inicio: String(cita.hora_inicio ?? cita.horaInicio ?? "").slice(0, 5),
+          hora_termino: String(cita.hora_termino ?? cita.horaTermino ?? "").slice(0, 5),
+          estado_operativo: String(cita.estado_operativo ?? cita.estado ?? "confirmada"),
+          canal: String(cita.canal ?? "presencial") as CitaRecepcion["canal"],
+        })) as unknown as CitaRecepcion[];
+        setCitas(citasApi);
+        localStorage.setItem(KEY_CITAS, JSON.stringify(citasApi));
+
+        const atencionesPorId = new Map(atencionesApi.map((item) => [Number(item.id_atencion ?? item.idAtencion), item]));
+        const cobrosApiNormalizados = cobrosApi.map((cobro) => {
+          const idAtencion = Number(cobro.id_atencion ?? cobro.idAtencion);
+          const atencion = atencionesPorId.get(idAtencion) as Record<string, unknown> | undefined;
+          return {
+            id_atencion: idAtencion,
+            reserva: atencion?.reservation ?? atencion ?? {},
+            atencion,
+            cobro: {
+              id_cobro: Number(cobro.id_cobro ?? cobro.idCobro),
+              id_atencion: idAtencion,
+              fecha_registro: String(cobro.fecha_registro ?? cobro.fechaRegistro ?? ""),
+              monto_total: Number(cobro.monto_total ?? cobro.montoTotal ?? 0),
+              medio_pago: String(cobro.medio_pago ?? cobro.medioPago ?? ""),
+              nro_comprobante_externo: String(cobro.nro_comprobante_externo ?? cobro.nroComprobante ?? ""),
+              estado: String(cobro.estado ?? "pendiente") as RegistroCobro["estado"],
+            },
+          } as unknown as AtencionCobroDetalle;
+        });
+        setCobros(cobrosApiNormalizados);
+        localStorage.setItem(KEY_COBROS, JSON.stringify(cobrosApiNormalizados));
+        localStorage.setItem(STORAGE_KEYS.AGENDAS, JSON.stringify(agendasApi));
+        localStorage.setItem(STORAGE_KEYS.ATENCIONES, JSON.stringify(atencionesApi));
+      } catch (error) {
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return;
+      }
+    };
+    void cargarApi();
+    return () => { activo = false; };
+  }, []);
+
+  useEffect(() => {
     localStorage.setItem(KEY_CITAS, JSON.stringify(citas));
     localStorage.setItem(LEGACY_KEY_CITAS, JSON.stringify(citas));
   }, [citas]);
@@ -641,6 +753,10 @@ export function RecepcionistaProvider({ children }: { children: ReactNode }) {
       ),
     );
     liberarBloqueReserva(cita);
+    void apiFetch(`/reservations/${nroReserva}/cancelar`, {
+      method: "PATCH",
+      body: JSON.stringify({ motivo: motivo.trim(), motivo_cancelacion: motivo.trim() }),
+    }).catch(() => undefined);
     registrarAuditoria(
       "Reservas",
       "Anular",
@@ -707,6 +823,15 @@ export function RecepcionistaProvider({ children }: { children: ReactNode }) {
           : bloque,
       ),
     );
+    void apiFetch(`/reservations/${nroReserva}/reprogramar`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        fecha,
+        hora_inicio: horaInicio,
+        hora_termino: horaTermino,
+        motivo_modificacion: motivo.trim(),
+      }),
+    }).catch(() => undefined);
     registrarAuditoria(
       "Reservas",
       "Modificar",
@@ -779,6 +904,20 @@ export function RecepcionistaProvider({ children }: { children: ReactNode }) {
           : bloque,
       ),
     );
+    void apiFetch("/reservations", {
+      method: "POST",
+      body: JSON.stringify({
+        id_agenda: nueva.id_agenda,
+        id_veterinario: nueva.id_veterinario,
+        fecha: data.fecha,
+        hora_inicio: data.hora_inicio,
+        hora_termino: data.hora_termino,
+        id_cliente: data.id_cliente,
+        id_mascota: data.id_mascota,
+        canal: data.canal,
+        motivo: data.motivo ?? data.especialidad_nombre,
+      }),
+    }).catch(() => undefined);
     registrarAuditoria(
       "Reservas",
       "Crear",
@@ -861,6 +1000,17 @@ export function RecepcionistaProvider({ children }: { children: ReactNode }) {
         fecha_inicio: today,
       },
     ]);
+    void apiFetch("/pets", {
+      method: "POST",
+      body: JSON.stringify({
+        idCliente: nextClienteId,
+        nombreMascota: nuevoTutor.mascotas[0].nombre_mascota,
+        especie: nuevoTutor.mascotas[0].especie?.nombre_especie,
+        raza: nuevoTutor.mascotas[0].especie?.raza,
+        sexo: nuevoTutor.mascotas[0].sexo,
+        fechaNacimiento: nuevoTutor.mascotas[0].fecha_nacimiento,
+      }),
+    }).catch(() => undefined);
     registrarAuditoria(
       "Clientes",
       "Crear",
@@ -1325,6 +1475,16 @@ export function RecepcionistaProvider({ children }: { children: ReactNode }) {
           : item,
       ),
     );
+    void apiFetch(`/cobros/${idAtencion}`, {
+      method: "POST",
+      body: JSON.stringify({
+        monto: montoValidado,
+        monto_total: montoValidado,
+        medio_pago: medioPago,
+        comprobante: comprobante.trim(),
+        nro_comprobante: comprobante.trim(),
+      }),
+    }).catch(() => undefined);
     registrarAuditoria(
       "Cobros",
       "Crear",
@@ -1362,6 +1522,10 @@ export function RecepcionistaProvider({ children }: { children: ReactNode }) {
           : item,
       ),
     );
+    void apiFetch(`/cobros/${idAtencion}/anular`, {
+      method: "PATCH",
+      body: JSON.stringify({ motivo: motivo.trim(), motivo_anulacion: motivo.trim() }),
+    }).catch(() => undefined);
     registrarAuditoria(
       "Cobros",
       "Anular",

@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vetlog
+      POSTGRES_USER: vetlog
+      POSTGRES_PASSWORD: vetlog_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - vetlog_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vetlog -d vetlog"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://vetlog:vetlog_password@postgres:5432/vetlog?schema=public
+      PORT: 3000
+      JWT_SECRET: vetlog-development-jwt-secret-change-in-production
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://192.168.1.6:5173}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  vetlog_postgres_data:

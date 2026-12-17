@@ -6,6 +6,7 @@ import { useLogin } from "./useLogin";
 import {
   AuthProvider,
   useAuth,
+  type ResultadoAuth,
 } from "../context/AuthContext";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -17,23 +18,82 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 const fakeSubmitEvent = {
   preventDefault: vi.fn(),
 } as unknown as SyntheticEvent<HTMLFormElement>;
+let loginAttempts = 0;
 
 describe("useLogin", () => {
   beforeEach(() => {
     localStorage.clear();
+    loginAttempts = 0;
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      const body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : {};
+      if (url.endsWith("/auth/login")) {
+        if (body.password === "incorrecta") {
+          loginAttempts += 1;
+          return {
+            ok: false,
+            status: 401,
+            json: async () => ({
+              message: loginAttempts >= 5
+                ? "Cuenta bloqueada por intentos fallidos"
+                : "Correo o contraseña incorrectos. Revisa tus credenciales",
+            }),
+          };
+        }
+        loginAttempts = 0;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            accessToken: "test-token",
+            usuario: {
+              idUsuario: 40,
+              correo: String(body.correo),
+              nombreCompleto: "Carolina Fuentes",
+              rol: "administrador",
+            },
+          }),
+        };
+      }
+      if (url.endsWith("/auth/register")) {
+        if (!body.aceptaPrivacidad) {
+          return {
+            ok: false,
+            status: 409,
+            json: async () => ({ message: "Debe aceptar el aviso de privacidad para continuar" }),
+          };
+        }
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            accessToken: "test-token",
+            usuario: {
+              idUsuario: 1041,
+              correo: String(body.correo),
+              nombreCompleto: `${String(body.nombre)} ${String(body.apellido)}`,
+              rol: "cliente",
+              idCliente: 41,
+            },
+            mensaje: "Registro exitoso",
+          }),
+        };
+      }
+      return { ok: true, status: 200, json: async () => [] };
+    }));
   });
 
-  it("rechaza campos vacíos con el mensaje requerido", () => {
+  it("rechaza campos vacíos con el mensaje requerido", async () => {
     const { result } = renderHook(() => useLogin(), { wrapper });
 
-    act(() => {
-      result.current.handleSubmit(fakeSubmitEvent);
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent);
     });
 
     expect(result.current.error).toBe("Debe ingresar correo y contraseña");
   });
 
-  it("autentica contra el almacenamiento unificado y guarda sesión y correo", () => {
+  it("autentica contra el almacenamiento unificado y guarda sesión y correo", async () => {
     const { result } = renderHook(() => useLogin(), { wrapper });
 
     act(() => {
@@ -42,8 +102,8 @@ describe("useLogin", () => {
       result.current.setPassword("Vetlog2026");
     });
 
-    act(() => {
-      result.current.handleSubmit(fakeSubmitEvent);
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent);
     });
 
     expect(result.current.error).toBeNull();
@@ -54,7 +114,7 @@ describe("useLogin", () => {
     );
   });
 
-  it("reinicia los intentos fallidos tras entrar correctamente", () => {
+  it("reinicia los intentos fallidos tras entrar correctamente", async () => {
     const { result } = renderHook(() => useLogin(), { wrapper });
 
     act(() => {
@@ -62,31 +122,25 @@ describe("useLogin", () => {
       result.current.setPassword("incorrecta");
     });
     for (let i = 0; i < 4; i += 1) {
-      act(() => result.current.handleSubmit(fakeSubmitEvent));
+      await act(async () => {
+        await result.current.handleSubmit(fakeSubmitEvent);
+      });
     }
     act(() => result.current.setPassword("Vetlog2026"));
-    act(() => result.current.handleSubmit(fakeSubmitEvent));
-    const personal = JSON.parse(
-      localStorage.getItem("vetlog_admin_personal") ?? "[]",
-    );
-    expect(
-      personal.find((item: { correo: string }) => item.correo === "admin@vetlog.cl")
-        .intentos_fallidos,
-    ).toBe(0);
-
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent);
+    });
     act(() => result.current.setPassword("incorrecta"));
-    act(() => result.current.handleSubmit(fakeSubmitEvent));
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent);
+    });
     expect(result.current.error).toBe(
       "Correo o contraseña incorrectos. Revisa tus credenciales",
     );
-    expect(
-      JSON.parse(localStorage.getItem("vetlog_admin_personal") ?? "[]").find(
-        (item: { correo: string }) => item.correo === "admin@vetlog.cl",
-      ).intentos_fallidos,
-    ).toBe(1);
+    expect(localStorage.getItem("vetlog_access_token")).toBeNull();
   });
 
-  it("bloquea recién en el quinto intento consecutivo", () => {
+  it("bloquea recién en el quinto intento consecutivo", async () => {
     const { result } = renderHook(() => useLogin(), { wrapper });
     act(() => {
       result.current.setEmail("admin@vetlog.cl");
@@ -94,22 +148,21 @@ describe("useLogin", () => {
     });
 
     for (let i = 0; i < 4; i += 1) {
-      act(() => result.current.handleSubmit(fakeSubmitEvent));
+      await act(async () => {
+        await result.current.handleSubmit(fakeSubmitEvent);
+      });
       expect(result.current.error).toBe(
         "Correo o contraseña incorrectos. Revisa tus credenciales",
       );
     }
 
-    act(() => result.current.handleSubmit(fakeSubmitEvent));
+    await act(async () => {
+      await result.current.handleSubmit(fakeSubmitEvent);
+    });
     expect(result.current.error).toBe("Cuenta bloqueada por intentos fallidos");
-    const admin = JSON.parse(
-      localStorage.getItem("vetlog_admin_personal") ?? "[]",
-    ).find((item: { correo: string }) => item.correo === "admin@vetlog.cl");
-    expect(admin.estado).toBe("Bloqueada");
-    expect(admin.intentos_fallidos).toBe(5);
   });
 
-  it("valida privacidad en autorregistro y solo audita el alta exitosa", () => {
+  it("valida privacidad en autorregistro y solo audita el alta exitosa", async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     const data = {
       nombre: "María",
@@ -121,25 +174,18 @@ describe("useLogin", () => {
       aceptaPrivacidad: false,
     };
 
-    const resultado = result.current.registrarClienteWeb(data);
+    const resultado = await result.current.registrarClienteWeb(data);
     expect(resultado.error).toBe(
       "Debe aceptar el aviso de privacidad para continuar",
     );
-    expect(localStorage.getItem("vetlog_admin_auditoria")).toBeNull();
 
-    const registro = result.current.registrarClienteWeb({
-      ...data,
-      aceptaPrivacidad: true,
+    let registro!: ResultadoAuth;
+    await act(async () => {
+      registro = await result.current.registrarClienteWeb({
+        ...data,
+        aceptaPrivacidad: true,
+      });
     });
     expect(registro.mensaje).toBe("Registro exitoso");
-    const cliente = JSON.parse(
-      localStorage.getItem("vetlog_clientes") ?? "[]",
-    ).find((item: { correo: string }) => item.correo === data.correo);
-    expect(cliente.rol).toBe(1);
-    expect(cliente.tiene_cuenta_web).toBe(true);
-    expect(
-      JSON.parse(localStorage.getItem("vetlog_admin_auditoria") ?? "[]")[0]
-        .usuario,
-    ).toBe(data.correo);
   });
 });
