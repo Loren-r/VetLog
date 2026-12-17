@@ -1,27 +1,32 @@
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MOCK_ATENCIONES } from "@/mocks/client.mocks";
 import { AddPetForm } from "../components/AddPetForm";
 import { MedicalRecordCard } from "../components/MedicalRecordCard";
 import { PetCard } from "../components/PetCard";
-import { useClient, type NuevaMascotaInput } from "../context/ClientContext";
+import {
+  useClient,
+  type NuevaMascotaInput,
+} from "../context/ClientContext";
 
 export default function Mascotas() {
-  const { mascotas, agregarMascota } = useClient();
+  const { mascotas, atenciones, agregarMascota } = useClient();
   const [selectedPetId, setSelectedPetId] = useState<number>(
     mascotas[0]?.id_mascota ?? 1
   );
   const [showForm, setShowForm] = useState(false);
 
   const handleCreatePet = (data: NuevaMascotaInput) => {
-    const creada = agregarMascota(data);
-    setSelectedPetId(creada.id_mascota);
-    setShowForm(false);
+    const resultado = agregarMascota(data);
+    if (resultado.ok && resultado.data) {
+      setSelectedPetId(resultado.data.id_mascota);
+      setShowForm(false);
+    }
+    return resultado;
   };
 
   const mascotaActiva = mascotas.find((m) => m.id_mascota === selectedPetId);
-  const atencionesMascota = MOCK_ATENCIONES.filter(
+  const atencionesMascota = atenciones.filter(
     (a) => a.id_mascota === selectedPetId
   );
 

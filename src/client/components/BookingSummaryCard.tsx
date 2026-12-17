@@ -7,6 +7,7 @@ interface BookingSummaryCardProps {
   especialidadNombre: string;
   fecha: string;
   bloqueActivo?: Disponibilidad;
+  puedeEnviar: boolean;
   onCancelEdit?: () => void;
 }
 
@@ -16,6 +17,7 @@ export function BookingSummaryCard({
   especialidadNombre,
   fecha,
   bloqueActivo,
+  puedeEnviar,
   onCancelEdit,
 }: BookingSummaryCardProps) {
   return (
@@ -59,7 +61,7 @@ export function BookingSummaryCard({
       <div className="mt-6 space-y-2.5">
         <Button
           type="submit"
-          disabled={!bloqueActivo}
+          disabled={!puedeEnviar}
           className="h-12 w-full cursor-pointer rounded-xl bg-[#A84B21] text-base font-medium text-white hover:bg-[#8E3D19]"
         >
           {isEditing ? "Guardar nueva hora" : "Confirmar reserva"}

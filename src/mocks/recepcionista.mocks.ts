@@ -9,7 +9,13 @@ import type {
 export interface CitaRecepcion extends Reserva {
   tutor_nombre: string;
   tutor_telefono: string;
-  estado_operativo: "confirmada" | "en_espera" | "finalizada" | "cancelada";
+  estado_operativo:
+    | "confirmada"
+    | "en_espera"
+    | "finalizada"
+    | "cancelada"
+    | "llegada_confirmada"
+    | "no_asiste";
   id_atencion?: number;
 }
 
@@ -36,18 +42,19 @@ export interface AtencionCobroDetalle {
   servicios: DetalleAtencion[];
   insumos: DetalleInsumo[];
   cobro: RegistroCobro;
+  historial_cobros?: RegistroCobro[];
 }
 
 export const MOCK_VETERINARIOS_RECEP = [
-  { id_veterinario: 1, nombre: "Dr. Martín Soto" },
-  { id_veterinario: 2, nombre: "Dra. Sofía Pérez" },
+  { id_veterinario: 21, nombre: "Dr. Martín Soto" },
+  { id_veterinario: 20, nombre: "Dra. Sofía Pérez" },
 ];
 
 export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 101,
     id_agenda: 2,
-    id_veterinario: 1,
+    id_veterinario: 21,
     fecha: "2026-11-24",
     hora_inicio: "09:00:00",
     hora_termino: "09:30:00",
@@ -68,7 +75,7 @@ export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 102,
     id_agenda: 2,
-    id_veterinario: 2,
+    id_veterinario: 20,
     fecha: "2026-11-24",
     hora_inicio: "09:30:00",
     hora_termino: "10:00:00",
@@ -89,7 +96,7 @@ export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 103,
     id_agenda: 2,
-    id_veterinario: 2,
+    id_veterinario: 20,
     fecha: "2026-11-24",
     hora_inicio: "10:00:00",
     hora_termino: "10:30:00",
@@ -110,7 +117,7 @@ export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 104,
     id_agenda: 2,
-    id_veterinario: 1,
+    id_veterinario: 21,
     fecha: "2026-11-24",
     hora_inicio: "10:30:00",
     hora_termino: "11:00:00",
@@ -130,7 +137,7 @@ export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 105,
     id_agenda: 2,
-    id_veterinario: 2,
+    id_veterinario: 20,
     fecha: "2026-11-24",
     hora_inicio: "11:00:00",
     hora_termino: "11:30:00",
@@ -150,7 +157,7 @@ export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 106,
     id_agenda: 2,
-    id_veterinario: 1,
+    id_veterinario: 21,
     fecha: "2026-11-24",
     hora_inicio: "12:00:00",
     hora_termino: "12:30:00",
@@ -170,7 +177,7 @@ export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 107,
     id_agenda: 2,
-    id_veterinario: 2,
+    id_veterinario: 20,
     fecha: "2026-11-24",
     hora_inicio: "15:00:00",
     hora_termino: "15:30:00",
@@ -190,7 +197,7 @@ export const MOCK_CITAS_RECEPCION: CitaRecepcion[] = [
   {
     nro_reserva: 108,
     id_agenda: 2,
-    id_veterinario: 1,
+    id_veterinario: 21,
     fecha: "2026-11-24",
     hora_inicio: "17:00:00",
     hora_termino: "17:30:00",

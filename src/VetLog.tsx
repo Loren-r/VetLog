@@ -1,6 +1,7 @@
 import { RouterProvider } from 'react-router';
 import { appRouter } from './app.router';
 import { Suspense } from 'react';
+import { AuthProvider } from './auth/context/AuthContext';
 
 //import { UserContextProvider } from './context/UserContext';
 
@@ -13,7 +14,9 @@ export function VetLog() {
         </div>
       }
     >
-      <RouterProvider router={appRouter} />
+      <AuthProvider>
+        <RouterProvider router={appRouter} />
+      </AuthProvider>
     </Suspense>
   );
 }

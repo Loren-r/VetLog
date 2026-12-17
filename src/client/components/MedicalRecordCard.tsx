@@ -102,6 +102,50 @@ export function MedicalRecordCard({
           )}
         </div>
       </div>
+
+      <div className="mt-6 space-y-3 border-t border-[#F0EAE1] pt-5">
+        <h4 className="text-sm font-bold text-[#25372E]">Historial clínico</h4>
+        {atenciones.length > 0 ? (
+          <ul className="space-y-3">
+            {atenciones.map((atencion) => (
+              <li
+                key={atencion.id_atencion}
+                className="rounded-xl bg-[#FAF6F2] px-4 py-3"
+              >
+                <p className="text-xs font-semibold text-[#65726A]">
+                  {formatFechaCorta(atencion.fecha)}
+                </p>
+                <ul className="mt-2 space-y-2">
+                  {atencion.detalles.map((detalle) => (
+                    <li
+                      key={`${detalle.id_atencion}-${detalle.id_servicio}`}
+                      className="text-sm text-[#25372E]"
+                    >
+                      <p className="font-semibold">
+                        {detalle.nombre_servicio ?? "Servicio veterinario"}
+                      </p>
+                      {detalle.diagnostico && (
+                        <p className="text-xs text-[#65726A]">
+                          Diagnóstico: {detalle.diagnostico}
+                        </p>
+                      )}
+                      {detalle.tratamiento && (
+                        <p className="text-xs text-[#65726A]">
+                          Tratamiento: {detalle.tratamiento}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-[#65726A]">
+            No hay atenciones registradas.
+          </p>
+        )}
+      </div>
     </section>
   );
 }

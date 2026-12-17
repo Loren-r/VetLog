@@ -9,25 +9,55 @@ export default function AtencionClinica() {
   const {
     consulta,
     insumos,
+    serviciosCatalogo,
     hasUnsavedChanges,
     actualizarCamposConsulta,
+    agregarServicioConsulta,
+    cambiarCantidadServicioConsulta,
+    quitarServicioConsulta,
     agregarInsumoConsulta,
     cambiarCantidadInsumoConsulta,
     quitarInsumoConsulta,
     guardarBorrador,
     finalizarAtencion,
-    editarFichaAnterior,
+    actualizarAlergiasAntecedentes,
   } = useVeterinario();
 
   const [showPreviousModal, setShowPreviousModal] = useState(false);
+  const [errorAtencion, setErrorAtencion] = useState("");
+  const [mensajeOk, setMensajeOk] = useState("");
+
+  const handleFinalizar = () => {
+    setErrorAtencion("");
+    setMensajeOk("");
+    const res = finalizarAtencion();
+    if (!res.ok) {
+      setErrorAtencion(res.error ?? "No se pudo finalizar la atención.");
+      return;
+    }
+    setMensajeOk(res.mensaje ?? "Ficha registrada correctamente");
+  };
 
   return (
     <div className="space-y-6">
-      <PatientFichaBanner consulta={consulta} />
+      <PatientFichaBanner
+        consulta={consulta}
+        onUpdateMedicalNotes={actualizarAlergiasAntecedentes}
+      />
 
       <ConsultationFormCard
         consulta={consulta}
-        onChange={actualizarCamposConsulta}
+        serviciosCatalogo={serviciosCatalogo}
+        onChange={(campos) => {
+          setErrorAtencion("");
+          actualizarCamposConsulta(campos);
+        }}
+        onAddService={(id) => {
+          setErrorAtencion("");
+          agregarServicioConsulta(id);
+        }}
+        onUpdateServiceQty={cambiarCantidadServicioConsulta}
+        onRemoveService={quitarServicioConsulta}
         onOpenPreviousRecords={() => setShowPreviousModal(true)}
       />
 
@@ -35,10 +65,31 @@ export default function AtencionClinica() {
         catalogo={insumos}
         usados={consulta.insumos_usados}
         disabled={consulta.estado === "cerrada"}
-        onAdd={agregarInsumoConsulta}
-        onUpdateQty={cambiarCantidadInsumoConsulta}
+        onAdd={(id) => {
+          setErrorAtencion("");
+          agregarInsumoConsulta(id);
+        }}
+        onUpdateQty={(id, delta) => {
+          setErrorAtencion("");
+          cambiarCantidadInsumoConsulta(id, delta);
+        }}
         onRemove={quitarInsumoConsulta}
       />
+
+      {errorAtencion && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700"
+        >
+          {errorAtencion}
+        </p>
+      )}
+
+      {mensajeOk && (
+        <p className="rounded-xl bg-[#EEF3EF] px-4 py-2.5 text-xs font-medium text-[#25372E]">
+          {mensajeOk}
+        </p>
+      )}
 
       {/* Barra inferior de guardado y cierre de atención */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#EAE3D9] bg-white px-6 py-4 sm:flex-row sm:items-center">
@@ -63,7 +114,7 @@ export default function AtencionClinica() {
           <button
             type="button"
             disabled={consulta.estado === "cerrada"}
-            onClick={finalizarAtencion}
+            onClick={handleFinalizar}
             className="h-11 cursor-pointer rounded-xl bg-[#A84B21] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#8E3D19] disabled:opacity-50"
           >
             {consulta.estado === "cerrada"
@@ -77,7 +128,6 @@ export default function AtencionClinica() {
         <PreviousRecordsModal
           mascotaNombre={consulta.mascota_nombre}
           fichas={consulta.fichas_anteriores}
-          onSaveFicha={editarFichaAnterior}
           onClose={() => setShowPreviousModal(false)}
         />
       )}

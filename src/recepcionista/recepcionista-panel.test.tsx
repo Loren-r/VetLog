@@ -1,13 +1,79 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router";
+import {
+  MOCK_CITAS_RECEPCION,
+  MOCK_COBROS_ATENCION,
+  MOCK_TUTORES_PACIENTES,
+} from "@/mocks/recepcionista.mocks";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { RecepcionistaProvider } from "./context/RecepcionistaContext";
 import AgendaGeneral from "./pages/AgendaGeneral";
 import GestionPacientes from "./pages/GestionPacientes";
 import RegistroCobros from "./pages/RegistroCobros";
 
+function getLocalDate(daysFromToday = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromToday);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 function renderRecepcion(initialRoute = "/recepcionista/AgendaGeneral") {
+  const fecha = getLocalDate();
+  const fechaManana = getLocalDate(1);
+  const agendas = [20, 21].map((idVeterinario) => ({
+    id_agenda: 2,
+    id_veterinario: idVeterinario,
+    veterinario_nombre: "",
+    periodo: fecha.slice(0, 7),
+    fecha_apertura: fecha,
+    fecha_cierre: fechaManana,
+    estado: "aprobada" as const,
+    bloques_registrados: 1,
+    creada_por: "test",
+    fecha_registro: fecha,
+  }));
+  localStorage.setItem(
+    STORAGE_KEYS.RESERVAS,
+    JSON.stringify(MOCK_CITAS_RECEPCION.map((cita) => ({ ...cita, fecha }))),
+  );
+  localStorage.setItem(
+    STORAGE_KEYS.COBROS,
+    JSON.stringify(MOCK_COBROS_ATENCION),
+  );
+  localStorage.setItem(
+    STORAGE_KEYS.AGENDAS,
+    JSON.stringify(agendas),
+  );
+  localStorage.setItem(
+    STORAGE_KEYS.VET_BLOQUES,
+    JSON.stringify([
+      {
+        id_bloque: 900,
+        id_agenda: 2,
+        id_veterinario: 20,
+        fecha: fechaManana,
+        hora_inicio: "16:00",
+        hora_termino: "16:30",
+        estado: "Libre",
+      },
+      {
+        id_bloque: 901,
+        id_agenda: 2,
+        id_veterinario: 21,
+        fecha: fechaManana,
+        hora_inicio: "15:00",
+        hora_termino: "15:30",
+        estado: "Libre",
+      },
+    ]),
+  );
+  localStorage.setItem(
+    "vetlog_recep_tutores",
+    JSON.stringify(MOCK_TUTORES_PACIENTES),
+  );
+
   return render(
     <RecepcionistaProvider>
       <MemoryRouter initialEntries={[initialRoute]}>
@@ -35,14 +101,18 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
     localStorage.clear();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("filtra la agenda por veterinario y por búsqueda de paciente o tutor", async () => {
     const user = userEvent.setup();
     renderRecepcion("/recepcionista/AgendaGeneral");
 
-    // Filtramos por Dr. Martín Soto (id 1)
+    // Filtramos por Dr. Martín Soto (id 21)
     await user.selectOptions(
       screen.getByLabelText(/filtrar por veterinario/i),
-      "1",
+      "21",
     );
 
     const tabla = screen.getByRole("table");
@@ -67,7 +137,9 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
     expect(screen.getByText("01")).toBeTruthy();
 
     // Marcamos llegada del primer paciente confirmado (Nala)
-    const botonesLlego = screen.getAllByRole("button", { name: /^llegó$/i });
+    const botonesLlego = screen.getAllByRole("button", {
+      name: /^confirmar llegada$/i,
+    });
     await user.click(botonesLlego[0]);
 
     // El contador de "En espera" sube a 02
@@ -77,6 +149,7 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
     const botonesCancelar = screen.getAllByRole("button", {
       name: /^cancelar$/i,
     });
+    vi.spyOn(window, "prompt").mockReturnValue("Solicitud del cliente");
     await user.click(botonesCancelar[0]);
 
     // El total activo del día baja a 07
@@ -136,7 +209,7 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
     );
     await user.type(
       screen.getByLabelText(/teléfono principal \*/i),
-      "+56 9 6655 4433",
+      "966554433",
     );
     await user.type(
       screen.getByLabelText(/correo electrónico \*/i),
@@ -147,11 +220,12 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
 
     await user.click(screen.getByRole("button", { name: /guardar ficha/i }));
 
-    expect(screen.getByText("Carla Mendoza")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Carla Mendoza" }),
+    ).toBeTruthy();
     expect(screen.getByText("Pelusa")).toBeTruthy();
   });
 
-  describe("Panel del Recepcionista - Pruebas de Caja Negra");
   it("abre el modal con ?agendar=1, crea una cita telefónica y navega entre días", async () => {
     const user = userEvent.setup();
     renderRecepcion("/recepcionista/AgendaGeneral?agendar=1");
@@ -167,14 +241,18 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
       (screen.getByLabelText(/^mascota$/i) as HTMLSelectElement).value,
     ).toBe("2");
 
-    await user.selectOptions(screen.getByLabelText(/^bloque$/i), "16:00:00");
-    await user.selectOptions(screen.getByLabelText(/^canal$/i), "telefonico");
+    fireEvent.change(screen.getByLabelText(/^fecha$/i), {
+      target: { value: getLocalDate(1) },
+    });
+    await user.selectOptions(screen.getByLabelText(/^bloque$/i), "16:00");
+    await user.selectOptions(screen.getByLabelText(/^canal$/i), "telefónica");
     await user.click(screen.getByRole("button", { name: /confirmar cita/i }));
 
-    // El total de citas del día sube de 08 a 09
-    expect(screen.getByText("09")).toBeTruthy();
+    // Navegamos al día siguiente, donde está la nueva cita.
+    await user.click(screen.getByRole("button", { name: /día siguiente/i }));
+    expect(screen.getAllByText("01")).toHaveLength(2);
 
-    // Navegamos al día siguiente (sin citas) y regresamos con "Hoy"
+    // Y un día más adelante no hay citas; "Hoy" vuelve a las ocho iniciales.
     await user.click(screen.getByRole("button", { name: /día siguiente/i }));
     expect(
       screen.getByText(
@@ -183,7 +261,7 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
     ).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: /^hoy$/i }));
-    expect(screen.getByText("09")).toBeTruthy();
+    expect(screen.getByText("08")).toBeTruthy();
   });
 
   it("permite seleccionar otra atención finalizada ('Ver detalle') y modificar una cita activa", async () => {
@@ -206,10 +284,17 @@ describe("Panel del Recepcionista - Pruebas de Caja Negra", () => {
     await user.click(botonesModificar[0]);
 
     expect(screen.getByText(/modificar cita de rocky/i)).toBeTruthy();
-    await user.selectOptions(screen.getByLabelText(/^bloque$/i), "15:00:00");
+    fireEvent.change(screen.getByLabelText(/^fecha$/i), {
+      target: { value: getLocalDate(1) },
+    });
+    await user.selectOptions(screen.getByLabelText(/^bloque$/i), "15:00");
+    await user.type(
+      screen.getByLabelText(/motivo de modificación/i),
+      "Cambio solicitado por el cliente",
+    );
     await user.click(screen.getByRole("button", { name: /guardar cambios/i }));
 
-    // Verificamos que el nuevo horario 15:30 quede reflejado en la tabla
+    await user.click(screen.getByRole("button", { name: /día siguiente/i }));
     expect(screen.getAllByText("15:30").length).toBeGreaterThanOrEqual(1);
   });
 

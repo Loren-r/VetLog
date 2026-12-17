@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AtencionCobroDetalle } from "@/mocks/recepcionista.mocks";
+import type { ResultadoRecepcion } from "../context/RecepcionistaContext";
 import { formatCLP } from "../utils/currencyFormatters";
 
 interface BillingDetailCardProps {
@@ -12,11 +13,23 @@ interface BillingDetailCardProps {
     medioPago?: string,
     nroComprobante?: string,
   ) => void;
+  onRegistrarCobro: (
+    idAtencion: number,
+    monto: number | string,
+    comprobante: string,
+    medioPago?: string,
+  ) => ResultadoRecepcion;
+  onAnularCobro: (
+    idAtencion: number,
+    motivo: string,
+  ) => ResultadoRecepcion;
 }
 
 export function BillingDetailCard({
   detalle,
   onGuardarRegistro,
+  onRegistrarCobro,
+  onAnularCobro,
 }: BillingDetailCardProps) {
   const [estadoPago, setEstadoPago] = useState<"pendiente" | "pagado">(
     detalle?.cobro.estado === "pagado" ? "pagado" : "pendiente",
@@ -28,14 +41,25 @@ export function BillingDetailCard({
     detalle?.cobro.nro_comprobante_externo ?? "",
   );
   const [guardadoOk, setGuardadoOk] = useState(false);
+  const [monto, setMonto] = useState("");
+  const [motivoAnulacion, setMotivoAnulacion] = useState("");
+  const [error, setError] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const totalCalculado = [
+    ...detalle?.servicios ?? [],
+    ...detalle?.insumos ?? [],
+  ].reduce((total, item) => total + item.valor_unitario * item.cantidad, 0);
 
   useEffect(() => {
     if (!detalle) return;
     setEstadoPago(detalle.cobro.estado === "pagado" ? "pagado" : "pendiente");
     setMedioPago(detalle.cobro.medio_pago ?? "Débito");
     setComprobante(detalle.cobro.nro_comprobante_externo ?? "");
+    setMonto(String(totalCalculado || detalle.cobro.monto_total));
+    setError("");
+    setMensaje("");
     setGuardadoOk(false);
-  }, [detalle?.id_atencion]);
+  }, [detalle?.id_atencion, totalCalculado]);
   if (!detalle) {
     return (
       <div className="flex min-h-80 items-center justify-center rounded-2xl border border-[#EAE3D9] bg-white p-6 text-center text-sm text-[#65726A]">
@@ -49,6 +73,23 @@ export function BillingDetailCard({
     onGuardarRegistro(detalle.id_atencion, estadoPago, medioPago, comprobante);
     setGuardadoOk(true);
     setTimeout(() => setGuardadoOk(false), 2500);
+  };
+
+  const handleRegister = () => {
+    const resultado = onRegistrarCobro(
+      detalle.id_atencion,
+      monto,
+      comprobante,
+      medioPago,
+    );
+    setError(resultado.error ?? "");
+    setMensaje(resultado.mensaje ?? "");
+  };
+
+  const handleVoid = () => {
+    const resultado = onAnularCobro(detalle.id_atencion, motivoAnulacion);
+    setError(resultado.error ?? "");
+    setMensaje(resultado.mensaje ?? "");
   };
 
   return (
@@ -119,7 +160,7 @@ export function BillingDetailCard({
           </span>
           <div className="text-right">
             <span className="text-2xl font-bold text-[#25372E]">
-              {formatCLP(detalle.cobro.monto_total)}
+              {formatCLP(totalCalculado)}
             </span>
             <span className="block text-[10px] font-semibold text-[#65726A]">
               CLP
@@ -129,6 +170,38 @@ export function BillingDetailCard({
 
         {/* Estado de pago */}
         <div className="space-y-2">
+          {mensaje && <p role="status" className="text-xs text-emerald-700">{mensaje}</p>}
+          {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+          {detalle.cobro.estado === "anulado" ? (
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#25372E]">
+                Registrar nuevo cobro
+              </p>
+              <input
+                type="number"
+                min="1"
+                value={monto}
+                onChange={(e) => setMonto(e.target.value)}
+                placeholder="Monto"
+                className="h-9 w-full rounded-xl border border-[#E2DBD0] bg-white px-2.5 text-xs text-[#25372E] outline-none"
+              />
+              <input
+                type="text"
+                value={comprobante}
+                onChange={(e) => setComprobante(e.target.value)}
+                placeholder="Comprobante obligatorio"
+                className="h-9 w-full rounded-xl border border-[#E2DBD0] bg-white px-2.5 text-xs text-[#25372E] outline-none"
+              />
+              <Button
+                type="button"
+                onClick={handleRegister}
+                className="h-10 w-full cursor-pointer rounded-xl bg-[#25372E] text-sm font-semibold text-white hover:bg-[#1B2922]"
+              >
+                Registrar cobro
+              </Button>
+            </div>
+          ) : (
+            <>
           <p className="text-xs font-bold text-[#25372E]">Estado de pago</p>
           <div className="grid grid-cols-2 rounded-xl border border-[#EAE3D9] bg-[#FAF6F2] p-1">
             <button
@@ -184,6 +257,25 @@ export function BillingDetailCard({
               />
             </div>
           )}
+              <div className="space-y-2 border-t border-[#F0EAE1] pt-3">
+                <input
+                  type="text"
+                  value={motivoAnulacion}
+                  onChange={(e) => setMotivoAnulacion(e.target.value)}
+                  placeholder="Motivo obligatorio para anular"
+                  className="h-9 w-full rounded-xl border border-[#E2DBD0] bg-white px-2.5 text-xs text-[#25372E] outline-none"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleVoid}
+                  className="h-9 w-full cursor-pointer rounded-xl border-red-200 text-red-700 hover:bg-red-50"
+                >
+                  Anular cobro
+                </Button>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Aviso administrativo */}
@@ -198,6 +290,7 @@ export function BillingDetailCard({
         </div>
       </div>
 
+      {detalle.cobro.estado !== "anulado" && (
       <div className="mt-5">
         <Button
           type="button"
@@ -213,6 +306,7 @@ export function BillingDetailCard({
           )}
         </Button>
       </div>
+      )}
     </aside>
   );
 }

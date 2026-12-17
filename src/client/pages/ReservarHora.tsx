@@ -1,11 +1,9 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  MOCK_DISPONIBILIDAD,
-  MOCK_ESPECIALIDADES,
-} from "@/mocks/client.mocks";
+import { getHoyISOLocal } from "@/lib/date";
+import { MOCK_ESPECIALIDADES } from "@/mocks/client.mocks";
 import { BookingFormCard } from "../components/BookingFormCard";
 import { BookingSummaryCard } from "../components/BookingSummaryCard";
 import { useClient } from "../context/ClientContext";
@@ -13,10 +11,16 @@ import { useClient } from "../context/ClientContext";
 export default function ReservarHora() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { mascotas, reservas, agregarReserva, reprogramarReserva } =
-    useClient();
+  const {
+    mascotas,
+    reservas,
+    obtenerBloquesDisponibles,
+    agregarReserva,
+    reprogramarReserva,
+  } = useClient();
 
   const reprogramarId = Number(searchParams.get("reprogramar"));
+  const hasReprogramParam = searchParams.has("reprogramar");
   const reservaAEditar = reprogramarId
     ? reservas.find((r) => r.nro_reserva === reprogramarId)
     : undefined;
@@ -30,38 +34,87 @@ export default function ReservarHora() {
     1;
 
   const [petId, setPetId] = useState<number>(
-    reservaAEditar?.id_mascota ?? mascotas[0]?.id_mascota ?? 1
+    reservaAEditar?.id_mascota ?? mascotas[0]?.id_mascota ?? 0
   );
   const [especialidadId, setEspecialidadId] =
     useState<number>(especialidadInicial);
+  const [veterinarioId, setVeterinarioId] = useState<string>(
+    reservaAEditar?.id_veterinario
+      ? String(reservaAEditar.id_veterinario)
+      : "",
+  );
   const [fecha, setFecha] = useState<string>(
-    reservaAEditar?.fecha ?? "2026-12-16"
+    reservaAEditar?.fecha ?? getHoyISOLocal()
   );
   const [selectedSlot, setSelectedSlot] = useState<string>(
-    reservaAEditar?.hora_inicio ?? "11:30:00"
+    reservaAEditar?.hora_inicio ?? ""
   );
-  const [motivo, setMotivo] = useState<string>(reservaAEditar?.motivo ?? "");
+  const [motivo, setMotivo] = useState<string>("");
   const [confirmada, setConfirmada] = useState<boolean>(false);
+  const [error, setError] = useState("");
 
   const mascotaSeleccionada = mascotas.find((m) => m.id_mascota === petId);
   const especialidadSeleccionada = MOCK_ESPECIALIDADES.find(
     (e) => e.id_especialidad === especialidadId
   );
 
-  const bloquesDelDia = MOCK_DISPONIBILIDAD.filter((d) => d.fecha === fecha);
-  const bloquesAMostrar =
-    bloquesDelDia.length > 0 ? bloquesDelDia : MOCK_DISPONIBILIDAD;
-  const bloqueActivo = bloquesAMostrar.find(
-    (b) => b.hora_inicio === selectedSlot
+  const bloquesCandidatos =
+    fecha < getHoyISOLocal()
+      ? []
+      : obtenerBloquesDisponibles({
+          fecha,
+          id_especialidad: especialidadId,
+          ignorarReserva: reservaAEditar?.nro_reserva,
+        });
+  const veterinarios = [
+    ...new Map(
+      bloquesCandidatos.map((bloque) => [
+        bloque.id_veterinario,
+        {
+          id_veterinario: bloque.id_veterinario,
+          nombre: bloque.veterinario_nombre ?? `Veterinario #${bloque.id_veterinario}`,
+        },
+      ]),
+    ).values(),
+  ];
+  const bloquesAMostrar = bloquesCandidatos.filter(
+    (bloque) =>
+      !veterinarioId || String(bloque.id_veterinario) === veterinarioId,
   );
+  const bloqueActivo =
+    bloquesAMostrar.find((b) => b.hora_inicio === selectedSlot) ??
+    bloquesAMostrar[0];
+
+  useEffect(() => {
+    if (!bloquesAMostrar.some((bloque) => bloque.hora_inicio === selectedSlot)) {
+      setSelectedSlot(bloquesAMostrar[0]?.hora_inicio ?? "");
+    }
+  }, [bloquesAMostrar, selectedSlot]);
 
   const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!bloqueActivo) return;
+    setError("");
+    if (!mascotaSeleccionada) {
+      setError("Debe seleccionar una mascota");
+      return;
+    }
+    if (fecha < getHoyISOLocal()) {
+      setError("No se pueden reservar fechas anteriores a la fecha actual");
+      return;
+    }
+    if (isEditing && !motivo.trim()) {
+      setError("Debe indicar el motivo");
+      return;
+    }
+    if (!bloqueActivo) {
+      setError("El horario seleccionado ya no está disponible");
+      return;
+    }
 
     const payloadComun = {
       id_agenda: bloqueActivo.id_agenda,
       id_veterinario: bloqueActivo.id_veterinario,
+      id_especialidad: especialidadId,
       fecha,
       hora_inicio: bloqueActivo.hora_inicio,
       hora_termino: bloqueActivo.hora_termino,
@@ -72,20 +125,40 @@ export default function ReservarHora() {
         especialidadSeleccionada?.nombre_especialidad ?? "Medicina general",
     };
 
+    let resultado;
     if (reservaAEditar) {
-      reprogramarReserva({
+      resultado = reprogramarReserva({
         nro_reserva: reservaAEditar.nro_reserva,
         ...payloadComun,
+        motivo,
       });
     } else {
-      agregarReserva({
+      resultado = agregarReserva({
         id_mascota: petId,
         ...payloadComun,
       });
     }
 
+    if (!resultado.ok) {
+      setError(resultado.error ?? "El horario seleccionado ya no está disponible");
+      return;
+    }
     setConfirmada(true);
   };
+
+  if (
+    hasReprogramParam &&
+    (!reservaAEditar ||
+      !["confirmada", "pendiente"].includes(reservaAEditar.estado))
+  ) {
+    return (
+      <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+        {!reservaAEditar
+          ? "No tiene permisos para esta acción"
+          : "Solo se pueden modificar o cancelar reservas vigentes"}
+      </p>
+    );
+  }
 
   if (confirmada) {
     return (
@@ -98,6 +171,9 @@ export default function ReservarHora() {
             ? "¡Hora reprogramada con éxito!"
             : "¡Hora reservada con éxito!"}
         </h2>
+        <p role="status" className="mt-2 text-sm text-emerald-700">
+          {isEditing ? "Reserva modificada correctamente" : "Reserva confirmada"}
+        </p>
         <p className="mt-2 text-sm text-[#65726A]">
           {isEditing ? "Actualizamos la cita de " : "Agendamos a "}
           <strong className="text-[#25372E]">
@@ -142,19 +218,52 @@ export default function ReservarHora() {
       onSubmit={handleSubmit}
       className="grid grid-cols-1 gap-6 lg:grid-cols-12"
     >
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 lg:col-span-12"
+        >
+          {error}
+        </p>
+      )}
+      {fecha < getHoyISOLocal() && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 lg:col-span-12"
+        >
+          La fecha no puede ser anterior a la fecha actual
+        </p>
+      )}
       <BookingFormCard
         isEditing={isEditing}
         mascotas={mascotas}
         especialidades={MOCK_ESPECIALIDADES}
         bloques={bloquesAMostrar}
+        veterinarios={veterinarios}
         petId={petId}
         especialidadId={especialidadId}
+        veterinarioId={veterinarioId}
         fecha={fecha}
         selectedSlot={selectedSlot}
         motivo={motivo}
         onPetChange={setPetId}
-        onEspecialidadChange={setEspecialidadId}
-        onFechaChange={setFecha}
+        onEspecialidadChange={(id) => {
+          setEspecialidadId(id);
+          setSelectedSlot("");
+        }}
+        onVeterinarioChange={(id) => {
+          setVeterinarioId(id);
+          setSelectedSlot("");
+        }}
+        onFechaChange={(nuevaFecha) => {
+          setFecha(nuevaFecha);
+          setSelectedSlot("");
+          setError(
+            nuevaFecha < getHoyISOLocal()
+              ? "La fecha no puede ser anterior a la fecha actual"
+              : "",
+          );
+        }}
         onSlotChange={setSelectedSlot}
         onMotivoChange={setMotivo}
       />
@@ -167,6 +276,7 @@ export default function ReservarHora() {
         }
         fecha={fecha}
         bloqueActivo={bloqueActivo}
+        puedeEnviar={!mascotaSeleccionada || Boolean(bloqueActivo)}
         onCancelEdit={() => navigate("/client/Citas")}
       />
     </form>

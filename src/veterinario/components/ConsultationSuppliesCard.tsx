@@ -37,9 +37,14 @@ export function ConsultationSuppliesCard({
   });
 
   const handleAgregar = () => {
-    const objetivo = coincidencias.some((ins) => ins.id_insumo === selectedId)
+    const existeSeleccion = coincidencias.some(
+      (ins) => ins.id_insumo === selectedId,
+    );
+    const objetivo = existeSeleccion
       ? selectedId
-      : coincidencias[0]?.id_insumo;
+      : busqueda.trim()
+        ? coincidencias[0]?.id_insumo
+        : undefined;
 
     if (objetivo) {
       onAdd(objetivo);

@@ -7,23 +7,25 @@ import { AgendaTable } from "../components/AgendaTable";
 import { BillingDetailCard } from "../components/BillingDetailCard";
 import { NewReceptionBookingModal } from "../components/NewReceptionBookingModal";
 import { useRecepcionista } from "../context/RecepcionistaContext";
-
-const FECHA_JORNADA_BASE = "2026-11-24";
+import { getHoyISOLocal } from "@/lib/date";
 
 export default function AgendaGeneral() {
   const {
     citas,
     cobros,
     tutores,
-    marcarEnEspera,
+    confirmarLlegada,
+    marcarNoAsiste,
     cancelarCita,
     reprogramarCita,
     agendarCitaRecepcion,
     actualizarEstadoCobro,
+    registrarCobro,
+    anularCobro,
   } = useRecepcionista();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [fecha, setFecha] = useState(FECHA_JORNADA_BASE);
+  const [fecha, setFecha] = useState(getHoyISOLocal());
   const [veterinarioId, setVeterinarioId] = useState("todos");
   const [estadoFiltro, setEstadoFiltro] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
@@ -32,6 +34,7 @@ export default function AgendaGeneral() {
   );
   const [modalOpen, setModalOpen] = useState(false);
   const [citaAEditar, setCitaAEditar] = useState<CitaRecepcion | null>(null);
+  const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
     if (searchParams.get("agendar") === "1") {
@@ -41,7 +44,9 @@ export default function AgendaGeneral() {
     }
   }, [searchParams, setSearchParams]);
 
-  const citasDeLaFecha = citas.filter((c) => c.fecha === fecha);
+  const citasDeLaFecha = citas.filter(
+    (c) => c.fecha === fecha && c.estado !== "cancelada",
+  );
 
   const citasFiltradas = citasDeLaFecha.filter((cita) => {
     const matchVet =
@@ -65,10 +70,15 @@ export default function AgendaGeneral() {
   return (
     <div className="space-y-6">
       <AgendaStatsGrid citasDelDia={citasDeLaFecha} />
+      {feedback && (
+        <p role="status" className="text-sm text-[#65726A]">
+          {feedback}
+        </p>
+      )}
 
       <AgendaFiltersBar
         fecha={fecha}
-        fechaJornadaBase={FECHA_JORNADA_BASE}
+        fechaJornadaBase={getHoyISOLocal()}
         veterinarioId={veterinarioId}
         estadoFiltro={estadoFiltro}
         busqueda={busqueda}
@@ -84,12 +94,24 @@ export default function AgendaGeneral() {
             citas={citasFiltradas}
             selectedAtencionId={selectedAtencionId}
             onSelectAtencion={setSelectedAtencionId}
-            onMarcarEnEspera={marcarEnEspera}
+            onConfirmarLlegada={(nroReserva) => {
+              const resultado = confirmarLlegada(nroReserva);
+              setFeedback(resultado.error ?? resultado.mensaje ?? "");
+            }}
+            onMarcarNoAsiste={(nroReserva) => {
+              const resultado = marcarNoAsiste(nroReserva);
+              setFeedback(resultado.error ?? resultado.mensaje ?? "");
+            }}
             onModificar={(cita) => {
               setCitaAEditar(cita);
               setModalOpen(true);
             }}
-            onCancelar={cancelarCita}
+            onCancelar={(nroReserva) => {
+              const motivo = window.prompt("Motivo de cancelación");
+              if (motivo === null) return;
+              const resultado = cancelarCita(nroReserva, motivo);
+              setFeedback(resultado.error ?? resultado.mensaje ?? "");
+            }}
           />
         </div>
 
@@ -97,6 +119,8 @@ export default function AgendaGeneral() {
           <BillingDetailCard
             detalle={cobroSeleccionado}
             onGuardarRegistro={actualizarEstadoCobro}
+            onRegistrarCobro={registrarCobro}
+            onAnularCobro={anularCobro}
           />
         </div>
       </div>

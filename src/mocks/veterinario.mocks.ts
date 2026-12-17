@@ -2,9 +2,19 @@ import type {
   DetalleAtencion,
   DetalleInsumo,
   Insumo,
-  ServicioClinico,
   SolicitudInsumo,
 } from "@/types/vetlog.types";
+
+export interface BloqueHorario {
+  id_bloque: number;
+  id_agenda: number;
+  id_veterinario: number;
+  fecha: string; // YYYY-MM-DD
+  hora_inicio: string; // HH:mm
+  hora_termino: string; // HH:mm
+  estado: "disponible" | "reservada" | "bloqueada";
+  nro_reserva?: number;
+}
 
 export interface PacienteAgendaVet {
   nro_reserva: number;
@@ -90,6 +100,7 @@ export interface ConsultaEnCurso {
   especie_raza_sexo: string;
   edad_peso_chip: string;
   alergias: string;
+  antecedentes: string;
   tutor_nombre: string;
   tutor_telefono: string;
   tutor_correo: string;
@@ -100,12 +111,14 @@ export interface ConsultaEnCurso {
   diagnostico: string;
   tratamiento: string;
   estado: "en_curso" | "cerrada";
+  servicios_usados: DetalleAtencion[];
   insumos_usados: InsumoUsadoConsulta[];
   fichas_anteriores: FichaAnterior[];
 }
 
 export interface CitaAgendaVet {
   nro_reserva: number;
+  id_mascota?: number;
   fecha: string;
   hora_inicio: string;
   hora_termino: string;
@@ -131,7 +144,8 @@ export interface SemanaDisponibilidad {
 }
 
 export const MOCK_VET_PROFILE = {
-  id_veterinario: 2,
+  id_veterinario: 20,
+  correo: "sofia.perez@vetlog.cl",
   nombre_completo: "Dra. Sofía Pérez",
   rol_etiqueta: "Veterinaria",
   fecha_actual: "Martes, 24 de noviembre de 2026",
@@ -486,6 +500,7 @@ export const MOCK_CONSULTA_INICIAL: ConsultaEnCurso = {
   especie_raza_sexo: "Canina · Mestiza · Hembra esterilizada",
   edad_peso_chip: "4 años · 12,4 kg · Microchip: 985 141 002",
   alergias: "Sin alergias registradas",
+  antecedentes: "Sin antecedentes quirúrgicos relevantes.",
   tutor_nombre: "Camila Ríos",
   tutor_telefono: "+56 9 8456 2310",
   tutor_correo: "camila.rios@correo.cl",
@@ -497,6 +512,15 @@ export const MOCK_CONSULTA_INICIAL: ConsultaEnCurso = {
   tratamiento:
     "Higiene local con solución salina y antiparasitario según peso.\nControl en 7 días para evaluar evolución de las lesiones.",
   estado: "en_curso",
+  servicios_usados: [
+    {
+      id_atencion: 243,
+      id_servicio: 1,
+      nombre_servicio: "Consulta general",
+      cantidad: 1,
+      valor_unitario: 25000,
+    },
+  ],
   insumos_usados: [
     {
       id_insumo: 11,
@@ -702,10 +726,32 @@ export const MOCK_DISPONIBILIDAD_SEMANAS: SemanaDisponibilidad[] = [
   },
 ];
 
+export const MOCK_BLOQUES_VET: BloqueHorario[] = [
+  {
+    id_bloque: 1,
+    id_agenda: 2,
+    id_veterinario: 20,
+    fecha: "2026-12-16",
+    hora_inicio: "09:00",
+    hora_termino: "09:30",
+    estado: "disponible",
+  },
+  {
+    id_bloque: 2,
+    id_agenda: 2,
+    id_veterinario: 20,
+    fecha: "2026-12-16",
+    hora_inicio: "10:00",
+    hora_termino: "10:30",
+    estado: "reservada",
+    nro_reserva: 105,
+  },
+];
+
 export const MOCK_SOLICITUDES_VET: SolicitudInsumo[] = [
   {
     id_solicitud: 501,
-    id_veterinario: 2,
+    id_veterinario: 20,
     fecha: "2026-11-23T17:15:00",
     descripcion: "Reposición de vacunas séxtuple y antiparasitarios",
     estado: "pendiente",

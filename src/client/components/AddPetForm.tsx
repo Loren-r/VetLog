@@ -2,17 +2,25 @@ import { useState, type SyntheticEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { NuevaMascotaInput } from "../context/ClientContext";
+import { getHoyISOLocal } from "@/lib/date";
+import {
+  validarEspecieMascota,
+  validarFechaNacimientoMascota,
+} from "@/lib/validators";
+import type {
+  NuevaMascotaInput,
+  ResultadoCliente,
+} from "../context/ClientContext";
 
 const SELECT_CLASSES =
   "h-11 w-full rounded-xl border border-[#E2DBD0] bg-white px-3.5 text-sm text-[#25372E] outline-none transition-colors focus:border-[#A84B21] focus:ring-2 focus:ring-[#A84B21]/20";
 
 interface AddPetFormProps {
-  onCreate: (data: NuevaMascotaInput) => void;
+  onCreate: (data: NuevaMascotaInput) => ResultadoCliente<unknown>;
 }
 
 export function AddPetForm({ onCreate }: AddPetFormProps) {
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = getHoyISOLocal();
   const [nombre, setNombre] = useState("");
   const [especie, setEspecie] = useState<"perro" | "gato">("perro");
   const [raza, setRaza] = useState("");
@@ -27,17 +35,23 @@ export function AddPetForm({ onCreate }: AddPetFormProps) {
     setError(null);
 
     if (!nombre.trim()) {
-      setError("Ingresa el nombre de tu mascota.");
+      setError("Debe completar los campos obligatorios");
       return;
     }
-    if (!fechaNacimiento || fechaNacimiento > today) {
-      setError(
-        "Selecciona una fecha de nacimiento válida (no posterior a hoy).",
-      );
+    const errorEspecie = validarEspecieMascota(
+      especie === "perro" ? "Perro" : "Gato",
+    );
+    if (errorEspecie) {
+      setError(errorEspecie);
+      return;
+    }
+    const errorFecha = validarFechaNacimientoMascota(fechaNacimiento);
+    if (errorFecha) {
+      setError(errorFecha);
       return;
     }
 
-    onCreate({
+    const result = onCreate({
       nombre_mascota: nombre,
       especie,
       raza,
@@ -46,6 +60,9 @@ export function AddPetForm({ onCreate }: AddPetFormProps) {
       color,
       nro_chip: nroChip,
     });
+    if (!result.ok) {
+      setError(result.error ?? "No se pudo registrar la mascota");
+    }
   };
 
   return (
@@ -118,6 +135,7 @@ export function AddPetForm({ onCreate }: AddPetFormProps) {
           <Input
             id="new-pet-birth"
             type="date"
+            min="1950-01-01"
             max={today}
             value={fechaNacimiento}
             onChange={(e) => setFechaNacimiento(e.target.value)}
@@ -157,7 +175,11 @@ export function AddPetForm({ onCreate }: AddPetFormProps) {
         </Button>
       </div>
 
-      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="text-xs font-medium text-red-600">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

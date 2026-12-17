@@ -55,3 +55,11 @@ export function getFechaHoyCorta(fecha = new Date()): string {
   const anio = fecha.getFullYear();
   return `${diaSemana} ${dia} ${mes} ${anio}`;
 }
+
+/** Fecha local en formato YYYY-MM-DD sin desfase UTC */
+export function getHoyISOLocal(fecha = new Date()): string {
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+  const dia = String(fecha.getDate()).padStart(2, "0");
+  return `${anio}-${mes}-${dia}`;
+}

@@ -3,22 +3,17 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { ProtectedRoute } from "./auth/components/ProtectedRoute";
 
 import { InicioSesion } from "./auth/pages/InicioSesion";
-import { Registrarse } from "./auth/pages/Registrarse";
 import { AuthLayout } from "./auth/layouts/AuthLayout";
 //layouts
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const ClientLayout = lazy(() => import("./client/layouts/ClientLayout"));
 const VetLayout = lazy(() => import("./veterinario/layouts/VetLayout"));
 const RecepcLayout = lazy(() => import("./recepcionista/layouts/RecepcLayout"));
+const RegistroCliente = lazy(() => import("./auth/pages/Registrarse"));
 //Pages
-const Agenda = lazy(() => import("./admin/pages/Agenda"));
-const DashboardPage = lazy(() => import("./admin/pages/DashboardPage"));
-const Inventario = lazy(() => import("./admin/pages/Inventario"));
 const Citas = lazy(() => import("./client/pages/Citas"));
 const ReservarHora = lazy(() => import("./client/pages/ReservarHora"));
-
 const Mascotas = lazy(() => import("./client/pages/Mascotas"));
-
 const AgendaGeneral = lazy(() => import("./recepcionista/pages/AgendaGeneral"));
 const GestionPacientes = lazy(
   () => import("./recepcionista/pages/GestionPacientes"),
@@ -26,13 +21,20 @@ const GestionPacientes = lazy(
 const RegistroCobros = lazy(
   () => import("./recepcionista/pages/RegistroCobros"),
 );
-
-// Imports diferidos arriba en app.router.tsx
 const AtencionClinica = lazy(
   () => import("./veterinario/pages/AtencionClinica"),
 );
 const Insumos = lazy(() => import("./veterinario/pages/Insumos"));
 const MiAgenda = lazy(() => import("./veterinario/pages/MiAgenda"));
+const ResumenGeneral = lazy(() => import("./admin/pages/ResumenGeneral"));
+const PersonalYServicios = lazy(
+  () => import("./admin/pages/PersonalYServicios"),
+);
+const InventarioYCompras = lazy(
+  () => import("./admin/pages/InventarioYCompras"),
+);
+const Auditoria = lazy(() => import("./admin/pages/Auditoria"));
+const AgendaMensual = lazy(() => import("./admin/pages/AgendaMensual"));
 
 export const appRouter = createBrowserRouter([
   {
@@ -55,14 +57,18 @@ export const appRouter = createBrowserRouter([
         element: <InicioSesion />,
       },
       {
+        path: "RegistroCliente",
+        element: <RegistroCliente />,
+      },
+      {
         path: "Registrarse",
-        element: <Registrarse />,
+        element: <RegistroCliente />,
       },
     ],
   },
 
   {
-    //admin routes
+    // administrador routes (rol 4)
     path: "/admin",
     element: (
       <ProtectedRoute allowedRole={4}>
@@ -72,19 +78,27 @@ export const appRouter = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <Navigate to="/admin/DashboardPage" />,
+        element: <Navigate to="/admin/ResumenGeneral" replace />,
       },
       {
-        path: "DashboardPage",
-        element: <DashboardPage />,
+        path: "ResumenGeneral",
+        element: <ResumenGeneral />,
       },
       {
-        path: "Agenda",
-        element: <Agenda />,
+        path: "PersonalYServicios",
+        element: <PersonalYServicios />,
       },
       {
-        path: "Inventario",
-        element: <Inventario />,
+        path: "InventarioYCompras",
+        element: <InventarioYCompras />,
+      },
+      {
+        path: "Auditoria",
+        element: <Auditoria />,
+      },
+      {
+        path: "AgendaMensual",
+        element: <AgendaMensual />,
       },
     ],
   },

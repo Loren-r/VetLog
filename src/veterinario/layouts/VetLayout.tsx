@@ -1,12 +1,14 @@
 import { Box, Calendar, LogOut, Stethoscope } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import logoVetlog from "/src/assets/Imagen1.png";
+import { useIdleLogout } from "@/hooks/useIdleLogout";
+import { getFechaHoyLarga } from "@/lib/date";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { MOCK_VET_PROFILE } from "@/mocks/veterinario.mocks";
 import {
   VeterinarioProvider,
   useVeterinario,
 } from "../context/VeterinarioContext";
-import { getFechaHoyLarga } from "@/lib/date";
 
 const NAV_ITEMS = [
   {
@@ -43,6 +45,7 @@ const HEADER_META: Record<string, { title: string; subtitle: string }> = {
 };
 
 function VetShell() {
+  useIdleLogout();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { consulta } = useVeterinario();
@@ -51,7 +54,9 @@ function VetShell() {
     HEADER_META[pathname] ?? HEADER_META["/veterinario/AtencionClinica"];
 
   const handleLogout = () => {
-    localStorage.removeItem("vetlog_role");
+    localStorage.removeItem(STORAGE_KEYS.AUTH_ROLE);
+    localStorage.removeItem(STORAGE_KEYS.AUTH_EMAIL);
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
     navigate("/auth/InicioSesion", { replace: true });
   };
 

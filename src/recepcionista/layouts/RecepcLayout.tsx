@@ -1,8 +1,10 @@
 import { Calendar, LogOut, Plus, Receipt, Users } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import logoVetlog from "/src/assets/Imagen1.png";
-import { RecepcionistaProvider } from "../context/RecepcionistaContext";
+import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { getFechaHoyLarga } from "@/lib/date";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
+import { RecepcionistaProvider } from "../context/RecepcionistaContext";
 
 const NAV_ITEMS = [
   {
@@ -38,6 +40,7 @@ const HEADER_META: Record<string, { title: string; subtitle: string }> = {
 };
 
 export default function RecepcLayout() {
+  useIdleLogout();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -45,7 +48,9 @@ export default function RecepcLayout() {
     HEADER_META[pathname] ?? HEADER_META["/recepcionista/AgendaGeneral"];
 
   const handleLogout = () => {
-    localStorage.removeItem("vetlog_role");
+    localStorage.removeItem(STORAGE_KEYS.AUTH_ROLE);
+    localStorage.removeItem(STORAGE_KEYS.AUTH_EMAIL);
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
     navigate("/auth/InicioSesion", { replace: true });
   };
 
@@ -130,9 +135,7 @@ export default function RecepcLayout() {
                   <p className="text-xs font-semibold text-[#25372E]">
                     Recepción
                   </p>
-                  <p className="text-xs text-[#65726A]">
-                    Martes, 24 de noviembre de 2026
-                  </p>
+                  <p className="text-xs text-[#65726A]">{getFechaHoyLarga()}</p>
                 </div>
 
                 <div className="flex items-center gap-2">

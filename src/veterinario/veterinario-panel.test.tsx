@@ -79,29 +79,32 @@ describe("Panel del Veterinario - Pruebas de Caja Negra", () => {
     expect(screen.getByText("23 un.")).toBeTruthy();
   });
 
-  it("permite abrir y editar una ficha clínica anterior desde Atención Clínica", async () => {
+  it("muestra fichas anteriores en modo solo lectura y permite editar alergias y antecedentes", async () => {
     const user = userEvent.setup();
     renderVeterinario("/veterinario/AtencionClinica");
 
     await user.click(
-      screen.getByRole("button", { name: /ver \/ editar fichas anteriores/i })
+      screen.getByRole("button", { name: /ver fichas anteriores/i }),
     );
     expect(screen.getByText(/fichas anteriores de luna/i)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /editar nota/i })).toBeNull();
 
-    // Edita la primera ficha (#AT-0198)
-    const botonesEditar = screen.getAllByRole("button", {
-      name: /editar nota/i,
-    });
-    await user.click(botonesEditar[0]);
-
-    const cajasTexto = screen.getAllByRole("textbox");
-    await user.clear(cajasTexto[0]);
-    await user.type(cajasTexto[0], "Control anual sin hallazgos");
+    await user.click(screen.getByRole("button", { name: /cerrar historial/i }));
 
     await user.click(
-      screen.getByRole("button", { name: /guardar cambios/i })
+      screen.getByRole("button", { name: /editar alergias \/ antecedentes/i }),
     );
-    expect(screen.getByText(/control anual sin hallazgos/i)).toBeTruthy();
+    const alergiasInput = screen.getByLabelText(/alergias/i);
+    await user.clear(alergiasInput);
+    await user.type(alergiasInput, "Alergia a penicilina");
+    await user.click(
+      screen.getByRole("button", { name: /guardar ficha médica/i }),
+    );
+
+    expect(
+      screen.getByText(/ficha médica actualizada correctamente/i),
+    ).toBeTruthy();
+    expect(screen.getByText("Alergia a penicilina")).toBeTruthy();
   });
 
   it("gestiona stock bajo, reposiciones e ingresos en la página Insumos", async () => {

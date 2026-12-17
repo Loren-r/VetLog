@@ -11,7 +11,9 @@ export function AgendaStatsGrid({ citasDelDia }: AgendaStatsGridProps) {
     (c) => c.estado_operativo === "confirmada",
   ).length;
   const enEspera = activas.filter(
-    (c) => c.estado_operativo === "en_espera",
+    (c) =>
+      c.estado_operativo === "en_espera" ||
+      c.estado_operativo === "llegada_confirmada",
   ).length;
   const finalizadas = activas.filter(
     (c) => c.estado_operativo === "finalizada",

@@ -15,13 +15,16 @@ interface BookingFormCardProps {
   mascotas: Mascota[];
   especialidades: Especialidad[];
   bloques: Disponibilidad[];
+  veterinarios: Array<{ id_veterinario: number; nombre: string }>;
   petId: number;
   especialidadId: number;
+  veterinarioId: string;
   fecha: string;
   selectedSlot: string;
   motivo: string;
   onPetChange: (id: number) => void;
   onEspecialidadChange: (id: number) => void;
+  onVeterinarioChange: (id: string) => void;
   onFechaChange: (fecha: string) => void;
   onSlotChange: (horaInicio: string) => void;
   onMotivoChange: (motivo: string) => void;
@@ -32,13 +35,16 @@ export function BookingFormCard({
   mascotas,
   especialidades,
   bloques,
+  veterinarios,
   petId,
   especialidadId,
+  veterinarioId,
   fecha,
   selectedSlot,
   motivo,
   onPetChange,
   onEspecialidadChange,
+  onVeterinarioChange,
   onFechaChange,
   onSlotChange,
   onMotivoChange,
@@ -71,6 +77,7 @@ export function BookingFormCard({
             onChange={(e) => onPetChange(Number(e.target.value))}
             className={SELECT_CLASSES}
           >
+            <option value="">Selecciona una mascota</option>
             {mascotas.map((m) => (
               <option key={m.id_mascota} value={m.id_mascota}>
                 {m.nombre_mascota}
@@ -90,6 +97,25 @@ export function BookingFormCard({
             {especialidades.map((esp) => (
               <option key={esp.id_especialidad} value={esp.id_especialidad}>
                 {esp.nombre_especialidad}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor="reserva-veterinario">Veterinario</Label>
+          <select
+            id="reserva-veterinario"
+            value={veterinarioId}
+            onChange={(e) => onVeterinarioChange(e.target.value)}
+            className={SELECT_CLASSES}
+          >
+            <option value="">Todos los veterinarios</option>
+            {veterinarios.map((veterinario) => (
+              <option
+                key={veterinario.id_veterinario}
+                value={veterinario.id_veterinario}
+              >
+                {veterinario.nombre}
               </option>
             ))}
           </select>
@@ -135,16 +161,28 @@ export function BookingFormCard({
             );
           })}
         </div>
+        {bloques.length === 0 && (
+          <p role="status" className="text-sm text-[#65726A]">
+            No hay horas disponibles para los filtros seleccionados
+          </p>
+        )}
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="reserva-motivo">Motivo de consulta (opcional)</Label>
+        <Label htmlFor="reserva-motivo">
+          {isEditing ? "Motivo de modificación *" : "Motivo de consulta (opcional)"}
+        </Label>
         <Input
           id="reserva-motivo"
-          placeholder="Ej. Control preventivo, revisión de piel..."
+          placeholder={
+            isEditing
+              ? "Indica el motivo del cambio"
+              : "Ej. Control preventivo, revisión de piel..."
+          }
           value={motivo}
           onChange={(e) => onMotivoChange(e.target.value)}
           className="h-12 rounded-xl border-[#E2DBD0] px-4"
+          required={isEditing}
         />
       </div>
     </div>

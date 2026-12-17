@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from "react";
 import { X } from "lucide-react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,19 +10,11 @@ import {
   type CitaRecepcion,
   type TutorConMascotas,
 } from "@/mocks/recepcionista.mocks";
-import type { NuevaCitaRecepcionInput } from "../context/RecepcionistaContext";
-
-const BLOQUES_JORNADA = [
-  { inicio: "09:00:00", termino: "09:30:00" },
-  { inicio: "09:30:00", termino: "10:00:00" },
-  { inicio: "10:00:00", termino: "10:30:00" },
-  { inicio: "10:30:00", termino: "11:00:00" },
-  { inicio: "11:00:00", termino: "11:30:00" },
-  { inicio: "12:00:00", termino: "12:30:00" },
-  { inicio: "15:00:00", termino: "15:30:00" },
-  { inicio: "16:00:00", termino: "16:30:00" },
-  { inicio: "17:00:00", termino: "17:30:00" },
-];
+import type {
+  NuevaCitaRecepcionInput,
+  ResultadoRecepcion,
+} from "../context/RecepcionistaContext";
+import { useRecepcionista } from "../context/RecepcionistaContext";
 
 const SELECT_CLASSES =
   "h-11 w-full rounded-xl border border-[#E2DBD0] bg-white px-3.5 text-sm text-[#25372E] outline-none focus:border-[#A84B21]";
@@ -31,13 +24,14 @@ interface NewReceptionBookingModalProps {
   fechaPorDefecto: string;
   citaAEditar?: CitaRecepcion | null;
   onClose: () => void;
-  onCreate: (data: NuevaCitaRecepcionInput) => void;
+  onCreate: (data: NuevaCitaRecepcionInput) => ResultadoRecepcion;
   onUpdate: (
     nroReserva: number,
     fecha: string,
     horaInicio: string,
     horaTermino: string,
-  ) => void;
+    motivo: string,
+  ) => ResultadoRecepcion;
 }
 
 export function NewReceptionBookingModal({
@@ -48,6 +42,7 @@ export function NewReceptionBookingModal({
   onCreate,
   onUpdate,
 }: NewReceptionBookingModalProps) {
+  const { obtenerBloquesDisponibles } = useRecepcionista();
   const isEditing = Boolean(citaAEditar);
 
   const [clienteId, setClienteId] = useState<number>(
@@ -58,7 +53,9 @@ export function NewReceptionBookingModal({
   const [mascotaId, setMascotaId] = useState<number>(
     citaAEditar?.id_mascota ?? tutorActual?.mascotas[0]?.id_mascota ?? 3,
   );
-  const [vetId, setVetId] = useState<number>(citaAEditar?.id_veterinario ?? 1);
+  const [vetId, setVetId] = useState<number>(
+    citaAEditar?.id_veterinario ?? 20,
+  );
   const [especialidad, setEspecialidad] = useState<string>(
     citaAEditar?.especialidad_nombre ?? "Consulta general",
   );
@@ -66,11 +63,25 @@ export function NewReceptionBookingModal({
     citaAEditar?.fecha ?? fechaPorDefecto,
   );
   const [horaInicio, setHoraInicio] = useState<string>(
-    citaAEditar?.hora_inicio ?? "11:30:00",
+    citaAEditar?.hora_inicio ?? "",
   );
-  const [canal, setCanal] = useState<"presencial" | "telefonico">(
-    citaAEditar?.canal === "telefonico" ? "telefonico" : "presencial",
+  const [canal, setCanal] = useState<"presencial" | "telefónica">(
+    citaAEditar?.canal === "telefonico" ||
+      citaAEditar?.canal === "telefónica"
+      ? "telefónica"
+      : "presencial",
   );
+  const [motivo, setMotivo] = useState("");
+  const [error, setError] = useState("");
+  const bloquesDisponibles = obtenerBloquesDisponibles(
+    vetId,
+    fecha,
+    citaAEditar?.nro_reserva,
+  );
+  const bloqueSeleccionado =
+    bloquesDisponibles.find((bloque) =>
+      bloque.hora_inicio.startsWith(horaInicio.slice(0, 5)),
+    ) ?? bloquesDisponibles[0];
 
   const handleClienteChange = (nuevoClienteId: number) => {
     setClienteId(nuevoClienteId);
@@ -82,13 +93,26 @@ export function NewReceptionBookingModal({
 
   const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const bloque =
-      BLOQUES_JORNADA.find((b) => b.inicio === horaInicio) ??
-      BLOQUES_JORNADA[0];
+    setError("");
 
     if (citaAEditar) {
-      onUpdate(citaAEditar.nro_reserva, fecha, bloque.inicio, bloque.termino);
+      const resultado = onUpdate(
+        citaAEditar.nro_reserva,
+        fecha,
+        bloqueSeleccionado?.hora_inicio ?? horaInicio,
+        bloqueSeleccionado?.hora_termino ?? citaAEditar.hora_termino,
+        motivo,
+      );
+      if (!resultado.ok) {
+        setError(resultado.error ?? "No se pudo modificar la reserva");
+        return;
+      }
       onClose();
+      return;
+    }
+
+    if (!bloqueSeleccionado) {
+      setError("El horario seleccionado ya no está disponible");
       return;
     }
 
@@ -99,9 +123,20 @@ export function NewReceptionBookingModal({
       (v) => v.id_veterinario === vetId,
     );
 
-    if (!tutorActual || !mascota || !veterinario) return;
+    if (!tutorActual) {
+      setError("El cliente no está registrado");
+      return;
+    }
+    if (!mascota) {
+      setError("Debe seleccionar una mascota");
+      return;
+    }
+    if (!veterinario) {
+      setError("El horario seleccionado ya no está disponible");
+      return;
+    }
 
-    onCreate({
+    const resultado = onCreate({
       id_cliente: tutorActual.id_cliente,
       id_mascota: mascota.id_mascota,
       mascota_nombre: mascota.nombre_mascota,
@@ -111,10 +146,14 @@ export function NewReceptionBookingModal({
       veterinario_nombre: veterinario.nombre,
       especialidad_nombre: especialidad,
       fecha,
-      hora_inicio: bloque.inicio,
-      hora_termino: bloque.termino,
+      hora_inicio: bloqueSeleccionado.hora_inicio,
+      hora_termino: bloqueSeleccionado.hora_termino,
       canal,
     });
+    if (!resultado.ok) {
+      setError(resultado.error ?? "No se pudo registrar la reserva");
+      return;
+    }
     onClose();
   };
 
@@ -142,6 +181,26 @@ export function NewReceptionBookingModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {error}
+              {error === "El cliente no está registrado" && (
+                <>
+                  {" "}
+                  <Link
+                    to="/recepcionista/GestionPacientes"
+                    onClick={onClose}
+                    className="font-semibold underline"
+                  >
+                    Registrar cliente
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
           {!isEditing && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -185,7 +244,10 @@ export function NewReceptionBookingModal({
                 id="recep-vet"
                 disabled={isEditing}
                 value={vetId}
-                onChange={(e) => setVetId(Number(e.target.value))}
+                onChange={(e) => {
+                  setVetId(Number(e.target.value));
+                  setHoraInicio("");
+                }}
                 className={SELECT_CLASSES}
               >
                 {MOCK_VETERINARIOS_RECEP.map((v) => (
@@ -221,7 +283,10 @@ export function NewReceptionBookingModal({
                 id="recep-fecha"
                 type="date"
                 value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
+                onChange={(e) => {
+                  setFecha(e.target.value);
+                  setHoraInicio("");
+                }}
                 className="h-11 rounded-xl border-[#E2DBD0]"
                 required
               />
@@ -231,16 +296,21 @@ export function NewReceptionBookingModal({
               <Label htmlFor="recep-hora">Bloque</Label>
               <select
                 id="recep-hora"
-                value={horaInicio}
+                value={bloqueSeleccionado?.hora_inicio ?? ""}
                 onChange={(e) => setHoraInicio(e.target.value)}
                 className={SELECT_CLASSES}
               >
-                {BLOQUES_JORNADA.map((b) => (
-                  <option key={b.inicio} value={b.inicio}>
-                    {b.inicio.slice(0, 5)} – {b.termino.slice(0, 5)}
+                {bloquesDisponibles.map((b) => (
+                  <option key={b.id_bloque} value={b.hora_inicio}>
+                    {b.hora_inicio.slice(0, 5)} – {b.hora_termino.slice(0, 5)}
                   </option>
                 ))}
               </select>
+              {bloquesDisponibles.length === 0 && (
+                <p className="text-xs text-[#65726A]">
+                  No hay bloques libres en agendas aprobadas para esta fecha.
+                </p>
+              )}
             </div>
 
             {!isEditing && (
@@ -250,16 +320,28 @@ export function NewReceptionBookingModal({
                   id="recep-canal"
                   value={canal}
                   onChange={(e) =>
-                    setCanal(e.target.value as "presencial" | "telefonico")
+                    setCanal(e.target.value as "presencial" | "telefónica")
                   }
                   className={SELECT_CLASSES}
                 >
                   <option value="presencial">Presencial</option>
-                  <option value="telefonico">Telefónico</option>
+                  <option value="telefónica">Telefónico</option>
                 </select>
               </div>
             )}
           </div>
+
+          {isEditing && (
+            <div className="space-y-1.5">
+              <Label htmlFor="recep-motivo">Motivo de modificación *</Label>
+              <Input
+                id="recep-motivo"
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                className="h-11 rounded-xl border-[#E2DBD0]"
+              />
+            </div>
+          )}
 
           <div className="flex justify-end gap-2.5 pt-3">
             <Button

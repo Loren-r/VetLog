@@ -1,4 +1,3 @@
-// src/mocks/users.mock.ts
 export const MOCK_USERS = [
   { email: "sofia@gmail.com", rol: 1, nombre: "Sofía Muñoz" },
   { email: "camila@vetlog.cl", rol: 2, nombre: "Camila Soto" },

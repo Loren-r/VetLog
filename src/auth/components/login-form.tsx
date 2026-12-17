@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router";
 
 import { cn } from "cn";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,7 +26,23 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { user, setUser, email, setEmail, error, handleSubmit } = useLogin();
+  const {
+    user,
+    setUser,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    error,
+    handleSubmit,
+  } = useLogin();
+  const [notice, setNotice] = useState<string | null>(() => {
+    const msg = sessionStorage.getItem(STORAGE_KEYS.AUTH_NOTICE);
+    if (msg) {
+      sessionStorage.removeItem(STORAGE_KEYS.AUTH_NOTICE);
+    }
+    return msg;
+  });
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -36,8 +54,22 @@ export function LoginForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit}>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              setNotice(null);
+              handleSubmit(e);
+            }}
+          >
             <FieldGroup>
+              {notice && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-800"
+                >
+                  {notice}
+                </p>
+              )}
               <Field>
                 <UserSelector user={user} setUser={setUser} />
 
@@ -45,10 +77,10 @@ export function LoginForm({
                 <Input
                   id="email"
                   type="email"
+                  value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nombre@correo.com"
                   className="h-12 rounded-xl border-[#E2DBD0] px-4"
-                  required
                 />
               </Field>
 
@@ -59,8 +91,9 @@ export function LoginForm({
                 <Input
                   id="password"
                   type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="h-12 rounded-xl border-[#E2DBD0] px-4"
-                  required
                 />
                 <a
                   href="#"
@@ -102,7 +135,7 @@ export function LoginForm({
                         type="button"
                         size="default"
                         className="mt-3 h-12 w-full border border-black bg-white text-primary hover:bg-gray-200"
-                        render={<Link to="/auth/Registrarse" />}
+                        render={<Link to="/auth/RegistroCliente" />}
                       >
                         Crear Cuenta Nueva
                       </Button>

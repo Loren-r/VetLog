@@ -5,7 +5,8 @@ interface AgendaTableProps {
   citas: CitaRecepcion[];
   selectedAtencionId: number | null;
   onSelectAtencion: (idAtencion: number) => void;
-  onMarcarEnEspera: (nroReserva: number) => void;
+  onConfirmarLlegada: (nroReserva: number) => void;
+  onMarcarNoAsiste: (nroReserva: number) => void;
   onModificar: (cita: CitaRecepcion) => void;
   onCancelar: (nroReserva: number) => void;
 }
@@ -30,13 +31,22 @@ const BADGE_STYLES: Record<
     label: "Cancelada",
     className: "bg-red-50 text-red-700",
   },
+  llegada_confirmada: {
+    label: "Llegada confirmada",
+    className: "bg-blue-50 text-blue-700",
+  },
+  no_asiste: {
+    label: "No asiste",
+    className: "bg-red-50 text-red-700",
+  },
 };
 
 export function AgendaTable({
   citas,
   selectedAtencionId,
   onSelectAtencion,
-  onMarcarEnEspera,
+  onConfirmarLlegada,
+  onMarcarNoAsiste,
   onModificar,
   onCancelar,
 }: AgendaTableProps) {
@@ -151,12 +161,23 @@ export function AgendaTable({
                           {cita.estado_operativo === "confirmada" && (
                             <button
                               type="button"
-                              onClick={() => onMarcarEnEspera(cita.nro_reserva)}
+                              onClick={() => onConfirmarLlegada(cita.nro_reserva)}
                               className="cursor-pointer rounded-lg bg-[#FAF6F2] px-2.5 py-1 text-xs font-medium text-[#A84B21] hover:bg-[#F6E3D7]"
                             >
-                              Llegó
+                              Confirmar llegada
                             </button>
                           )}
+                          {new Date(
+                            `${cita.fecha}T${cita.hora_inicio}`,
+                          ).getTime() <= Date.now() && (
+                              <button
+                                type="button"
+                                onClick={() => onMarcarNoAsiste(cita.nro_reserva)}
+                                className="cursor-pointer rounded-lg bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
+                              >
+                                No asiste
+                              </button>
+                            )}
                           <button
                             type="button"
                             onClick={() => onModificar(cita)}

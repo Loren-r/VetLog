@@ -4,9 +4,14 @@ import { useRecepcionista } from "../context/RecepcionistaContext";
 import { formatCLP } from "../utils/currencyFormatters";
 
 export default function RegistroCobros() {
-  const { cobros, actualizarEstadoCobro } = useRecepcionista();
+  const {
+    cobros,
+    actualizarEstadoCobro,
+    registrarCobro,
+    anularCobro,
+  } = useRecepcionista();
   const [filtroEstado, setFiltroEstado] = useState<
-    "todos" | "pendiente" | "pagado"
+    "todos" | "pendiente" | "pagado" | "anulado"
   >("todos");
   const [selectedId, setSelectedId] = useState<number>(
     cobros[0]?.id_atencion ?? 243,
@@ -16,7 +21,9 @@ export default function RegistroCobros() {
     (c) => filtroEstado === "todos" || c.cobro.estado === filtroEstado,
   );
 
-  const totalDia = cobros.reduce((acc, c) => acc + c.cobro.monto_total, 0);
+  const totalDia = cobros
+    .filter((c) => c.cobro.estado !== "anulado")
+    .reduce((acc, c) => acc + c.cobro.monto_total, 0);
   const totalPendiente = cobros
     .filter((c) => c.cobro.estado === "pendiente")
     .reduce((acc, c) => acc + c.cobro.monto_total, 0);
@@ -49,7 +56,7 @@ export default function RegistroCobros() {
           <div>
             <p className="text-xs font-semibold text-[#65726A]">Filtrar por</p>
             <div className="mt-2 inline-flex rounded-xl border border-[#EAE3D9] bg-[#FAF6F2] p-1">
-              {(["todos", "pendiente", "pagado"] as const).map((est) => (
+              {(["todos", "pendiente", "pagado", "anulado"] as const).map((est) => (
                 <button
                   key={est}
                   type="button"
@@ -118,12 +125,16 @@ export default function RegistroCobros() {
                           className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                             item.cobro.estado === "pagado"
                               ? "bg-emerald-50 text-emerald-700"
-                              : "bg-[#F6E3D7] text-[#A84B21]"
+                              : item.cobro.estado === "anulado"
+                                ? "bg-red-50 text-red-700"
+                                : "bg-[#F6E3D7] text-[#A84B21]"
                           }`}
                         >
                           {item.cobro.estado === "pagado"
                             ? "Registrado"
-                            : "Pendiente"}
+                            : item.cobro.estado === "anulado"
+                              ? "Anulado"
+                              : "Pendiente"}
                         </span>
                       </td>
                     </tr>
@@ -138,6 +149,8 @@ export default function RegistroCobros() {
           <BillingDetailCard
             detalle={seleccionado}
             onGuardarRegistro={actualizarEstadoCobro}
+            onRegistrarCobro={registrarCobro}
+            onAnularCobro={anularCobro}
           />
         </div>
       </div>

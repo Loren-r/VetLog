@@ -69,11 +69,15 @@ export interface Reserva {
   id_cliente: number;
   id_mascota: number;
   fecha_reserva: string;
-  canal: "online" | "presencial" | "telefonico";
+  canal: "online" | "web" | "presencial" | "telefonico" | "telefónica";
   motivo?: string | null;
-  estado: "pendiente" | "confirmada" | "cancelada" | "atendida";
+  motivo_modificacion?: string;
+  estado: "pendiente" | "confirmada" | "cancelada" | "atendida" | "no_asiste";
   motivo_cancelacion?: string | null;
   mascota_nombre?: string;
+  tutor_nombre?: string;
+  tutor_telefono?: string;
+  tutor_correo?: string;
   veterinario_nombre?: string;
   especialidad_nombre?: string;
 }
@@ -99,6 +103,7 @@ export interface Atencion {
   observaciones: string | null;
   estado: "en_curso" | "cerrada";
   detalles: DetalleAtencion[];
+  insumos?: DetalleInsumo[];
 }
 
 export interface DetalleInsumo {
@@ -117,6 +122,7 @@ export interface RegistroCobro {
   monto_total: number;
   medio_pago?: string | null;
   nro_comprobante_externo?: string | null;
+  motivo_anulacion?: string;
   estado: "pendiente" | "pagado" | "anulado";
 }
 
@@ -154,4 +160,88 @@ export interface SolicitudInsumo {
   descripcion: string | null;
   estado: "pendiente" | "aprobada" | "rechazada" | "recibida";
   detalles: DetalleSolicitud[];
+  motivo_rechazo?: string; // RF-33-02 y RF-33-03
+}
+
+export type RolSistema = 2 | 3 | 4;
+
+export interface PersonalClinico {
+  id_usuario: number;
+  nombre_completo: string;
+  correo: string;
+  telefono: string;
+  rol: RolSistema;
+  rol_nombre: "Recepcionista" | "Veterinario" | "Administrador";
+  especialidades_ids: number[]; // RF-35: una o más para veterinarios
+  estado: "Activo" | "Inactivo" | "Bloqueada"; // RF-01 / RF-04
+  intentos_fallidos: number; // RF-01
+  password_demo?: string; // Solo prototipo localStorage (backend usa hash RNF-01)
+  fecha_ingreso: string;
+}
+
+export interface OrdenCompraInsumo {
+  id_compra: number;
+  codigo_compra: string;
+  fecha: string;
+  proveedor: string;
+  id_insumo: number;
+  nombre_insumo: string;
+  cantidad: number;
+  costo_unitario: number;
+  total: number;
+  origen: "Manual" | "Solicitud";
+  id_solicitud?: number;
+}
+
+export interface RegistroAuditoria {
+  id_log: number;
+  fecha: string; // ISO
+  usuario: string; // RF-05: correo del usuario (ej. admin@vetlog.cl)
+  modulo:
+    | "Agenda"
+    | "Personal"
+    | "Servicios"
+    | "Especialidades"
+    | "Inventario"
+    | "Solicitudes"
+    | "Configuración"
+    | "Clientes"
+    | "Atención"
+    | "Reservas"
+    | "Cobros";
+  accion: "Crear" | "Modificar" | "Anular"; // RF-05 / RF-06
+  elemento: string; // RF-05: elemento afectado
+  detalle: string;
+}
+
+export interface AgendaMensual {
+  id_agenda: number;
+  id_veterinario: number; // RF-11: agenda por veterinario
+  veterinario_nombre: string;
+  periodo: string; // "YYYY-MM"
+  fecha_apertura: string;
+  fecha_cierre: string;
+  estado: "abierta" | "aprobada" | "cerrada"; // RF-38 / RF-39
+  bloques_registrados: number; // RF-38: revisión consolidada
+  observacion_correccion?: string; // RF-38
+  observacion?: string;
+  creada_por: string;
+  fecha_registro: string;
+}
+
+export interface ConfiguracionClinica {
+  nombre_clinica: string;
+  sede: string;
+  telefono: string;
+  direccion: string;
+  horario_atencion: string;
+}
+
+export interface MermaInsumo {
+  id_merma: number;
+  fecha: string;
+  id_insumo: number;
+  nombre_insumo: string;
+  cantidad: number;
+  motivo: string;
 }

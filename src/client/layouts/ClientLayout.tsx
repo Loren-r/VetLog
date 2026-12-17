@@ -1,8 +1,12 @@
 import { Calendar, LogOut, PawPrint, Plus } from "lucide-react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import logoVetlog from "/src/assets/Imagen1.png";
-import { MOCK_CLIENT_USER } from "@/mocks/client.mocks";
-import { ClientProvider } from "../context/ClientContext";
+import { useIdleLogout } from "@/hooks/useIdleLogout";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
+import {
+  ClientProvider,
+  getAuthenticatedClientProfile,
+} from "../context/ClientContext";
 
 const NAV_ITEMS = [
   { to: "/client/Mascotas", label: "Mis Mascotas", icon: PawPrint },
@@ -11,10 +15,14 @@ const NAV_ITEMS = [
 ];
 
 export default function ClientLayout() {
+  useIdleLogout();
   const navigate = useNavigate();
+  const perfil = getAuthenticatedClientProfile();
 
   const handleLogout = () => {
-    localStorage.removeItem("vetlog_role");
+    localStorage.removeItem(STORAGE_KEYS.AUTH_ROLE);
+    localStorage.removeItem(STORAGE_KEYS.AUTH_EMAIL);
+    localStorage.removeItem(STORAGE_KEYS.SESSION);
     navigate("/auth/InicioSesion", { replace: true });
   };
 
@@ -82,10 +90,10 @@ export default function ClientLayout() {
                   Portal del Cliente
                 </p>
                 <h1 className="mt-0.5 text-3xl font-bold text-[#25372E]">
-                  Hola, {MOCK_CLIENT_USER.nombre_usuario}
+                  Hola, {perfil?.nombre_completo || "Cliente"}
                 </h1>
                 <p className="mt-1 text-sm text-[#65726A]">
-                  Un nuevo día para cuidar de quienes más quieres.
+                  {perfil?.correo ?? "Un nuevo día para cuidar de quienes más quieres."}
                 </p>
               </div>
 
