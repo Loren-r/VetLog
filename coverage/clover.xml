@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1797471205760" clover="3.2.0">
-  <project timestamp="1797471205760" name="All files">
+<coverage generated="1797471424916" clover="3.2.0">
+  <project timestamp="1797471424916" name="All files">
     <metrics statements="4384" coveredstatements="3814" conditionals="5780" coveredconditionals="4534" methods="828" coveredmethods="608" elements="10992" coveredelements="8956" complexity="0" loc="4384" ncloc="4384" packages="25" files="60" classes="60"/>
     <package name="admin.components">
       <metrics statements="195" coveredstatements="186" conditionals="259" coveredconditionals="201" methods="20" coveredmethods="16"/>
